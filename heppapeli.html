@@ -3057,93 +3057,6 @@
         ctx.restore();
       }
 
-      function drawSwampFrog(fr) {
-        const hopping = fr.hopTimer > 0;
-        const t = hopping ? 1 - fr.hopTimer / fr.hopDuration : 0;
-        const hopHeight = hopping ? Math.sin(t * Math.PI) * 16 : 0;
-        const s = fr.size;
-
-        drawShadow(fr.x, fr.y + 3, 9 * s, 4 * s, 0.3);
-
-        ctx.save();
-        ctx.translate(fr.x, fr.y - hopHeight);
-        ctx.scale(fr.facing * s, s);
-
-        // Subtle croak sound ring
-        if (fr.croakTimer > 0) {
-          const prog = 1 - fr.croakTimer / 0.48;
-          ctx.strokeStyle = `rgba(186, 232, 206, ${(1 - prog) * 0.55})`;
-          ctx.lineWidth = 1.4;
-          ctx.beginPath();
-          ctx.arc(7, -6, 6 + prog * 14, -0.7, 0.7);
-          ctx.stroke();
-        }
-
-        // Hind legs (stretched mid-hop, folded when sitting)
-        ctx.strokeStyle = '#386332';
-        ctx.lineWidth = 2.8;
-        ctx.lineCap = 'round';
-        ctx.beginPath();
-        if (hopping) {
-          ctx.moveTo(-4, -3);
-          ctx.lineTo(-12, 3);
-          ctx.lineTo(-15, 1);
-        } else {
-          ctx.moveTo(-3, -3);
-          ctx.lineTo(-8, -1);
-          ctx.lineTo(-5, 2);
-        }
-        ctx.stroke();
-
-        // Body
-        ctx.fillStyle = '#4c7d42';
-        ctx.beginPath();
-        ctx.ellipse(0, -4.5, 7.5, 5.2, -0.15, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Lighter green back highlight
-        ctx.fillStyle = '#6da358';
-        ctx.beginPath();
-        ctx.ellipse(-1, -6.2, 4.5, 2.5, -0.2, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Throat sac (puffs out when croaking)
-        const throatR = fr.croakTimer > 0 ? 3.8 : 2.1;
-        ctx.fillStyle = '#c8dba4';
-        ctx.beginPath();
-        ctx.arc(5.5, -2.5, throatR, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Front leg
-        ctx.strokeStyle = '#3c6936';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(4, -2);
-        ctx.lineTo(5.5, 2);
-        ctx.stroke();
-
-        // Bulging eyes on top of head
-        ctx.fillStyle = '#5a8f4d';
-        ctx.beginPath();
-        ctx.arc(3.5, -9, 2.6, 0, Math.PI * 2);
-        ctx.arc(6.5, -8.5, 2.4, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.fillStyle = '#f2da74';
-        ctx.beginPath();
-        ctx.arc(4, -9, 1.5, 0, Math.PI * 2);
-        ctx.arc(7, -8.5, 1.4, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.fillStyle = '#182116';
-        ctx.beginPath();
-        ctx.arc(4.4, -9, 0.85, 0, Math.PI * 2);
-        ctx.arc(7.4, -8.5, 0.85, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.restore();
-      }
-
       // --- ROOM 1: KUISKAAVA KORPI GROUND, STREAM & BRIDGE ---
       function drawForestStreamAndBridge() {
         ctx.save();
@@ -4155,21 +4068,11 @@
           const mistCount = state.room === 0 ? 8 : 6;
           const peakAlpha = state.room === 0 ? 0.13 : 0.09;
           for (let i = 0; i < mistCount; i++) {
-            const mx = ((state.time * (12 + i * 2.0) + i * 270) % (WORLD_W + 440)) - 220;
-            const my = 140 + i * 100 + Math.sin(state.time * 0.45 + i) * 14;
-            const rx = 185 + (i % 3) * 35;
-            const ry = 48 + (i % 2) * 14;
-
-            ctx.save();
-            ctx.translate(mx, my);
-            ctx.scale(1, ry / rx);
-            const mistGrad = ctx.createRadialGradient(0, 0, rx * 0.08, 0, 0, rx);
-            mistGrad.addColorStop(0, `rgba(188, 222, 224, ${peakAlpha})`);
-            mistGrad.addColorStop(0.5, `rgba(188, 222, 224, ${peakAlpha * 0.42})`);
-            mistGrad.addColorStop(1, 'rgba(188, 222, 224, 0)');
-            ctx.fillStyle = mistGrad;
+            const mx = ((state.time * (14 + i * 2.2) + i * 260) % (WORLD_W + 320)) - 160;
+            const my = 140 + i * 100;
+            ctx.fillStyle = state.room === 0 ? 'rgba(185, 218, 220, 0.09)' : 'rgba(185, 218, 220, 0.065)';
             ctx.beginPath();
-            ctx.arc(0, 0, rx, 0, Math.PI * 2);
+            ctx.ellipse(mx, my, 125, 34, 0, 0, Math.PI * 2);
             ctx.fill();
             ctx.restore();
           }
