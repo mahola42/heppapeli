@@ -790,6 +790,32 @@
           } catch (e) {}
         }
 
+        playFrogCroak() {
+          if (this.muted || !this.ctx || this.ctx.state !== 'running') return;
+          const now = this.ctx.currentTime;
+          [0, 0.11].forEach((offset, i) => {
+            try {
+              const t = now + offset;
+              const osc = this.ctx.createOscillator();
+              const gain = this.ctx.createGain();
+              osc.type = 'sawtooth';
+              const startF = i === 0 ? 135 : 155;
+              osc.frequency.setValueAtTime(startF, t);
+              osc.frequency.exponentialRampToValueAtTime(startF * 1.45, t + 0.06);
+              osc.frequency.exponentialRampToValueAtTime(95, t + 0.09);
+
+              gain.gain.setValueAtTime(0.0008, t);
+              gain.gain.linearRampToValueAtTime(0.032, t + 0.02);
+              gain.gain.exponentialRampToValueAtTime(0.0008, t + 0.095);
+
+              osc.connect(gain);
+              gain.connect(this.ctx.destination);
+              osc.start(t);
+              osc.stop(t + 0.1);
+            } catch (e) {}
+          });
+        }
+
         playHorseHappy() {
           if (this.muted || !this.ctx) return;
           this.unlock();
@@ -1020,6 +1046,16 @@
         { x: 485, y: 340, c: '#9bbcd4' }, { x: 560, y: 515, c: '#d8e3e8' },
         { x: 705, y: 395, c: '#d9c68a' }, { x: 895, y: 415, c: '#c48aa8' },
         { x: 690, y: 630, c: '#9bbcd4' }, { x: 390, y: 745, c: '#d8e3e8' }
+      ];
+
+      // Ambient marsh frogs in Usvainen suo
+      const swampFrogs = [
+        { x: 1038, y: 342, homeX: 1038, homeY: 342, facing: 1, hopTimer: 0, hopDuration: 0.34, startX: 1038, startY: 342, targetX: 1038, targetY: 342, idleTimer: 1.4, croakTimer: 0, size: 1.0 },
+        { x: 1048, y: 536, homeX: 1048, homeY: 536, facing: -1, hopTimer: 0, hopDuration: 0.34, startX: 1048, startY: 536, targetX: 1048, targetY: 536, idleTimer: 2.8, croakTimer: 0, size: 0.92 },
+        { x: 1178, y: 262, homeX: 1178, homeY: 262, facing: -1, hopTimer: 0, hopDuration: 0.34, startX: 1178, startY: 262, targetX: 1178, targetY: 262, idleTimer: 2.1, croakTimer: 0, size: 1.05 },
+        { x: 1218, y: 586, homeX: 1218, homeY: 586, facing: 1, hopTimer: 0, hopDuration: 0.34, startX: 1218, startY: 586, targetX: 1218, targetY: 586, idleTimer: 3.3, croakTimer: 0, size: 0.96 },
+        { x: 1412, y: 356, homeX: 1412, homeY: 356, facing: -1, hopTimer: 0, hopDuration: 0.34, startX: 1412, startY: 356, targetX: 1412, targetY: 356, idleTimer: 1.9, croakTimer: 0, size: 0.9 },
+        { x: 1468, y: 572, homeX: 1468, homeY: 572, facing: 1, hopTimer: 0, hopDuration: 0.34, startX: 1468, startY: 572, targetX: 1468, targetY: 572, idleTimer: 2.5, croakTimer: 0, size: 1.0 }
       ];
 
       // =========================================================================
@@ -1375,6 +1411,14 @@
         fox.hopTimer = 0;
         fox.shyCooldown = 0;
         fox.waypointIdx = 0;
+
+        for (const fr of swampFrogs) {
+          fr.x = fr.homeX;
+          fr.y = fr.homeY;
+          fr.hopTimer = 0;
+          fr.croakTimer = 0;
+          fr.idleTimer = 1.2 + Math.random() * 2.5;
+        }
 
         snapCameraToGirl();
         updateRoomUI();
@@ -2045,6 +2089,61 @@
         }
       }
 
+      function updateSwampFrogs(dt) {
+        if (state.room !== 0) return;
+
+        for (const fr of swampFrogs) {
+          if (fr.croakTimer > 0) fr.croakTimer = Math.max(0, fr.croakTimer - dt);
+
+          if (fr.hopTimer > 0) {
+            fr.hopTimer = Math.max(0, fr.hopTimer - dt);
+            const t = 1 - fr.hopTimer / fr.hopDuration;
+            fr.x = fr.startX + (fr.targetX - fr.startX) * t;
+            fr.y = fr.startY + (fr.targetY - fr.startY) * t;
+            continue;
+          }
+
+          const distGirl = Math.hypot(girl.x - fr.x, girl.y - fr.y);
+          if (distGirl < 82) {
+            // Startled hop away from the player
+            const ang = Math.atan2(fr.y - girl.y, fr.x - girl.x) + (Math.random() - 0.5) * 0.6;
+            const jumpDist = 36 + Math.random() * 22;
+            fr.startX = fr.x;
+            fr.startY = fr.y;
+            fr.targetX = Math.max(995, Math.min(WORLD_W - 40, fr.x + Math.cos(ang) * jumpDist));
+            fr.targetY = Math.max(120, Math.min(WORLD_H - 90, fr.y + Math.sin(ang) * jumpDist));
+            fr.facing = fr.targetX >= fr.startX ? 1 : -1;
+            fr.hopTimer = fr.hopDuration;
+            fr.idleTimer = 1.6 + Math.random() * 2.2;
+            fr.croakTimer = 0.25;
+            sound.playFrogCroak();
+            spawnParticles(fr.startX, fr.startY, 4, 'sparkle', '#9ed4dc');
+            continue;
+          }
+
+          fr.idleTimer -= dt;
+          if (fr.idleTimer <= 0) {
+            if (Math.random() < 0.45) {
+              // Puff throat and croak
+              fr.croakTimer = 0.48;
+              fr.idleTimer = 2.4 + Math.random() * 3.0;
+              if (distGirl < 340) sound.playFrogCroak();
+            } else {
+              // Small ambient hop around home turf
+              const ang = Math.random() * Math.PI * 2;
+              const rad = 14 + Math.random() * 26;
+              fr.startX = fr.x;
+              fr.startY = fr.y;
+              fr.targetX = fr.homeX + Math.cos(ang) * rad;
+              fr.targetY = fr.homeY + Math.sin(ang) * rad;
+              fr.facing = fr.targetX >= fr.startX ? 1 : -1;
+              fr.hopTimer = fr.hopDuration;
+              fr.idleTimer = 2.0 + Math.random() * 3.2;
+            }
+          }
+        }
+      }
+
       function updateFox(dt) {
         if (state.room !== 1) return;
 
@@ -2319,6 +2418,7 @@
 
         // --- Wildlife Updates ---
         updateDeerSequence(dt);
+        updateSwampFrogs(dt);
         updateFox(dt);
 
         // --- Smooth Camera Follow ---
@@ -3913,6 +4013,9 @@
           if (motherDeer.active && !motherDeer.gone) {
             drawables.push({ y: motherDeer.y, draw: drawMotherDeer });
           }
+          swampFrogs.forEach(fr => {
+            drawables.push({ y: fr.y, draw: () => drawSwampFrog(fr) });
+          });
         } else if (state.room === 1) {
           woodsTrees.forEach(t => {
             drawables.push({ y: t.y, draw: () => drawTree(t.x, t.y, t.scale, t.type) });
@@ -3963,6 +4066,7 @@
         // Drifting Nordic twilight mist or warm farmhouse glow
         if (state.room === 0 || state.room === 1) {
           const mistCount = state.room === 0 ? 8 : 6;
+          const peakAlpha = state.room === 0 ? 0.13 : 0.09;
           for (let i = 0; i < mistCount; i++) {
             const mx = ((state.time * (14 + i * 2.2) + i * 260) % (WORLD_W + 320)) - 160;
             const my = 140 + i * 100;
@@ -3970,6 +4074,7 @@
             ctx.beginPath();
             ctx.ellipse(mx, my, 125, 34, 0, 0, Math.PI * 2);
             ctx.fill();
+            ctx.restore();
           }
         } else {
           const glowGrad = ctx.createRadialGradient(
