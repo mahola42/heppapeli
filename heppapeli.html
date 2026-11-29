@@ -1,0 +1,2613 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Homeward Trail — A Woodland Adventure</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-deep: #1b2820;
+      --bg-wood: #28382c;
+      --parchment: #fbf4e2;
+      --parchment-border: #cfa974;
+      --ink: #3c2b1e;
+      --ink-soft: #6b5340;
+      --accent-gold: #e7a93c;
+      --accent-green: #4d8b55;
+      --accent-red: #d95d4c;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 35%, #2a3e30 0%, #152019 100%);
+      font-family: 'Nunito', system-ui, -apple-system, sans-serif;
+      color: var(--parchment);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Main centered game wrapper */
+    #game-shell {
+      position: relative;
+      width: 100%;
+      max-width: 1120px;
+      height: 100%;
+      max-height: 100vh;
+      padding: 12px 14px 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    /* Storybook canvas stage */
+    #stage-frame {
+      position: relative;
+      width: 100%;
+      flex: 1 1 auto;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #canvas-wrap {
+      position: relative;
+      width: 100%;
+      max-width: 100%;
+      max-height: 100%;
+      aspect-ratio: 16 / 9;
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow:
+        0 20px 55px rgba(0, 0, 0, 0.55),
+        0 0 0 3px rgba(207, 169, 116, 0.45),
+        inset 0 0 0 1px rgba(255, 245, 220, 0.15);
+      background: #233827;
+    }
+
+    canvas#game-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: pointer;
+      touch-action: none;
+    }
+
+    /* Top HUD Overlay */
+    .hud-top {
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      right: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      pointer-events: none;
+      z-index: 10;
+      gap: 10px;
+    }
+
+    .hud-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .room-pill {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 15px;
+      background: rgba(251, 244, 226, 0.94);
+      color: var(--ink);
+      border: 2px solid var(--parchment-border);
+      border-radius: 999px;
+      font-family: 'Fredoka', sans-serif;
+      font-weight: 600;
+      font-size: clamp(0.82rem, 1.5vw, 1.02rem);
+      letter-spacing: 0.01em;
+      box-shadow: 0 5px 16px rgba(20, 15, 10, 0.28);
+    }
+
+    .room-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #5ca65e;
+      box-shadow: 0 0 0 3px rgba(92, 166, 94, 0.25);
+    }
+
+    .objective-pill {
+      pointer-events: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 13px;
+      background: rgba(34, 46, 36, 0.78);
+      color: #fbf4e2;
+      border: 1.5px solid rgba(207, 169, 116, 0.55);
+      border-radius: 999px;
+      font-family: 'Nunito', sans-serif;
+      font-weight: 700;
+      font-size: clamp(0.76rem, 1.25vw, 0.88rem);
+      backdrop-filter: blur(4px);
+      box-shadow: 0 4px 12px rgba(10, 14, 10, 0.25);
+    }
+
+    .apple-pill {
+      pointer-events: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 13px;
+      background: rgba(251, 244, 226, 0.95);
+      color: #8f2a1f;
+      border: 2px solid #e0927c;
+      border-radius: 999px;
+      font-family: 'Fredoka', sans-serif;
+      font-weight: 600;
+      font-size: clamp(0.78rem, 1.35vw, 0.92rem);
+      box-shadow: 0 5px 14px rgba(20, 15, 10, 0.25);
+      opacity: 0;
+      transform: translateY(-6px) scale(0.95);
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+
+    .apple-pill.visible {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+
+    .hud-btn {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 7px 13px;
+      background: rgba(251, 244, 226, 0.94);
+      color: var(--ink);
+      border: 2px solid var(--parchment-border);
+      border-radius: 999px;
+      font-family: 'Fredoka', sans-serif;
+      font-weight: 600;
+      font-size: 0.88rem;
+      cursor: pointer;
+      white-space: nowrap;
+      box-shadow: 0 5px 14px rgba(20, 15, 10, 0.28);
+      transition: transform 0.15s ease, background 0.15s ease;
+    }
+
+    .hud-btn:hover {
+      background: #fffaf0;
+      transform: translateY(-1px);
+    }
+
+    .hud-btn:active {
+      transform: translateY(1px) scale(0.97);
+    }
+
+    /* Storybook Dialogue / Clue Parchment Box */
+    #dialogue-box {
+      position: absolute;
+      left: 50%;
+      bottom: 16px;
+      transform: translateX(-50%) translateY(16px);
+      width: min(92%, 620px);
+      background: linear-gradient(180deg, #fdf8ec 0%, #f5e8cc 100%);
+      color: var(--ink);
+      border: 2.5px solid #c99d63;
+      border-radius: 18px;
+      padding: 14px 18px;
+      box-shadow:
+        0 14px 36px rgba(15, 12, 8, 0.45),
+        inset 0 1px 0 rgba(255, 255, 255, 0.8);
+      z-index: 15;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease, transform 0.22s ease;
+    }
+
+    #dialogue-box.open {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .dialogue-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+
+    .dialogue-title {
+      font-family: 'Fredoka', sans-serif;
+      font-size: 1.05rem;
+      font-weight: 600;
+      color: #6b4322;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .dialogue-close {
+      background: rgba(150, 105, 55, 0.15);
+      border: none;
+      color: #6b4322;
+      font-family: 'Fredoka', sans-serif;
+      font-weight: 600;
+      font-size: 0.78rem;
+      padding: 4px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    .dialogue-close:hover {
+      background: rgba(150, 105, 55, 0.26);
+    }
+
+    .dialogue-text {
+      margin: 0;
+      font-size: clamp(0.88rem, 1.5vw, 0.98rem);
+      line-height: 1.48;
+      color: var(--ink);
+    }
+
+    .clue-strip {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 10px;
+      padding: 8px 12px;
+      background: rgba(196, 154, 96, 0.18);
+      border: 1.5px dashed rgba(164, 118, 60, 0.55);
+      border-radius: 12px;
+      font-family: 'Fredoka', sans-serif;
+      font-weight: 600;
+      font-size: 0.95rem;
+      color: #53361d;
+      flex-wrap: wrap;
+    }
+
+    .clue-step {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 10px;
+      background: #fffaf0;
+      border-radius: 999px;
+      border: 1px solid rgba(164, 118, 60, 0.4);
+    }
+
+    .clue-arrow {
+      color: #9e7340;
+      font-weight: 700;
+    }
+
+    /* Welcome Home Completion Overlay */
+    #victory-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(24, 20, 14, 0.52);
+      backdrop-filter: blur(3px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 25;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.35s ease;
+      padding: 16px;
+    }
+
+    #victory-overlay.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .victory-card {
+      width: min(94%, 440px);
+      background: linear-gradient(180deg, #fffaf0 0%, #f5e6c8 100%);
+      color: var(--ink);
+      border: 3px solid #d4a664;
+      border-radius: 24px;
+      padding: 26px 24px 22px;
+      text-align: center;
+      box-shadow: 0 22px 60px rgba(0, 0, 0, 0.5);
+      transform: scale(0.92) translateY(10px);
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    #victory-overlay.open .victory-card {
+      transform: scale(1) translateY(0);
+    }
+
+    .victory-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #f9d478 0%, #e69d35 100%);
+      font-size: 1.9rem;
+      margin-bottom: 10px;
+      box-shadow: 0 6px 18px rgba(230, 157, 53, 0.45);
+    }
+
+    .victory-card h2 {
+      margin: 0 0 8px;
+      font-family: 'Fredoka', sans-serif;
+      font-size: 1.75rem;
+      color: #6b3f1e;
+    }
+
+    .victory-card p {
+      margin: 0 0 20px;
+      font-size: 0.98rem;
+      line-height: 1.5;
+      color: #5b4331;
+    }
+
+    .victory-actions {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .btn-primary, .btn-secondary {
+      font-family: 'Fredoka', sans-serif;
+      font-weight: 600;
+      font-size: 0.98rem;
+      padding: 11px 20px;
+      border-radius: 999px;
+      border: 2px solid transparent;
+      cursor: pointer;
+      transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+    }
+
+    .btn-primary {
+      background: linear-gradient(180deg, #62a668 0%, #45804c 100%);
+      color: #fffef9;
+      border-color: #35673b;
+      box-shadow: 0 5px 14px rgba(69, 128, 76, 0.38);
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 18px rgba(69, 128, 76, 0.46);
+    }
+
+    .btn-secondary {
+      background: #fff9ec;
+      color: #6b4322;
+      border-color: #cda064;
+    }
+
+    .btn-secondary:hover {
+      background: #f8ebd0;
+      transform: translateY(-2px);
+    }
+
+    /* Subtle controls bar outside canvas */
+    .controls-bar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 14px;
+      font-size: clamp(0.75rem, 1.3vw, 0.88rem);
+      color: rgba(247, 238, 217, 0.84);
+      padding: 2px 8px;
+    }
+
+    .ctrl-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .kbd {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: rgba(251, 244, 226, 0.14);
+      border: 1px solid rgba(251, 244, 226, 0.28);
+      font-family: 'Fredoka', sans-serif;
+      font-weight: 600;
+      font-size: 0.78rem;
+      color: #fbf4e2;
+    }
+
+    @media (max-width: 640px) {
+      #game-shell {
+        padding: 8px;
+        gap: 6px;
+      }
+      #canvas-wrap {
+        border-radius: 14px;
+      }
+      .hud-top {
+        top: 8px;
+        left: 8px;
+        right: 8px;
+      }
+      .room-pill, .hud-btn {
+        padding: 5px 11px;
+        font-size: 0.78rem;
+      }
+      .objective-pill {
+        display: none;
+      }
+      #dialogue-box {
+        bottom: 10px;
+        padding: 11px 14px;
+      }
+      .controls-bar {
+        gap: 8px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Main centered game container -->
+  <div id="game-shell">
+    <div id="stage-frame">
+      <div id="canvas-wrap">
+        <canvas id="game-canvas" aria-label="Homeward Trail game canvas"></canvas>
+
+        <!-- Minimalist Storybook HUD -->
+        <div class="hud-top">
+          <div class="hud-left">
+            <div class="room-pill" id="room-pill">
+              <span class="room-dot" id="room-dot"></span>
+              <span id="room-title">Whispering Woods</span>
+            </div>
+            <div class="objective-pill" id="objective-pill">
+              <span id="objective-text">Check the wooden signpost</span>
+            </div>
+            <div class="apple-pill" id="apple-pill">
+              <span>🍎</span>
+              <span>Red Apple</span>
+            </div>
+          </div>
+          <button class="hud-btn" id="mute-btn" type="button" title="Toggle Sound">
+            <span id="mute-icon">🔊</span>
+            <span id="mute-label">Sound On</span>
+          </button>
+        </div>
+
+        <!-- Parchment Dialogue & Clue Box -->
+        <div id="dialogue-box" role="dialog" aria-live="polite">
+          <div class="dialogue-header">
+            <div class="dialogue-title" id="dialogue-title">Woodland Signpost</div>
+            <button class="dialogue-close" id="dialogue-close" type="button">Close</button>
+          </div>
+          <p class="dialogue-text" id="dialogue-text"></p>
+          <div class="clue-strip" id="clue-strip" style="display: none;">
+            <span class="clue-step">🍃 Leaf</span>
+            <span class="clue-arrow">→</span>
+            <span class="clue-step">🍄 Mushroom</span>
+            <span class="clue-arrow">→</span>
+            <span class="clue-step">☀️ Sun</span>
+          </div>
+        </div>
+
+        <!-- Welcome Home Completion Overlay -->
+        <div id="victory-overlay" role="dialog" aria-modal="true">
+          <div class="victory-card">
+            <div class="victory-badge">🏡</div>
+            <h2>Welcome Home!</h2>
+            <p id="victory-message">
+              You and Clover solved the Whispering Woods trail and made it safely back to Home Farm just in time for warm cocoa and sweet hay.
+            </p>
+            <div class="victory-actions">
+              <button class="btn-primary" id="btn-play-again" type="button">Play Again</button>
+              <button class="btn-secondary" id="btn-keep-exploring" type="button">Keep Exploring</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Subtle Controls Legend outside the canvas -->
+    <div class="controls-bar">
+      <span class="ctrl-item"><span class="kbd">WASD</span> / <span class="kbd">Arrows</span> or <span class="kbd">Click / Tap</span> Move</span>
+      <span class="ctrl-item"><span class="kbd">Space</span> / <span class="kbd">E</span> or <span class="kbd">Click Object</span> Interact</span>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * HOMEWARD TRAIL — A Cozy 3/4 Top-Down Storybook Adventure
+     * Single-file HTML5 Canvas game with procedural painterly art & Web Audio API sound.
+     */
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // 1. VIRTUAL WORLD CONSTANTS & CANVAS SETUP
+      // =========================================================================
+      const WORLD_W = 960;
+      const WORLD_H = 540;
+
+      const canvas = document.getElementById('game-canvas');
+      const ctx = canvas.getContext('2d');
+      const canvasWrap = document.getElementById('canvas-wrap');
+
+      // DOM UI elements
+      const roomTitleEl = document.getElementById('room-title');
+      const roomDotEl = document.getElementById('room-dot');
+      const objectiveTextEl = document.getElementById('objective-text');
+      const applePillEl = document.getElementById('apple-pill');
+      const muteBtn = document.getElementById('mute-btn');
+      const muteIcon = document.getElementById('mute-icon');
+      const muteLabel = document.getElementById('mute-label');
+
+      const dialogueBox = document.getElementById('dialogue-box');
+      const dialogueTitle = document.getElementById('dialogue-title');
+      const dialogueText = document.getElementById('dialogue-text');
+      const clueStrip = document.getElementById('clue-strip');
+      const dialogueClose = document.getElementById('dialogue-close');
+
+      const victoryOverlay = document.getElementById('victory-overlay');
+      const victoryMessage = document.getElementById('victory-message');
+      const btnPlayAgain = document.getElementById('btn-play-again');
+      const btnKeepExploring = document.getElementById('btn-keep-exploring');
+
+      // Resize canvas crisply for Retina / HiDPI displays while preserving 16:9 virtual coords
+      function resizeCanvas() {
+        const rect = canvasWrap.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.max(1, Math.round(rect.width * dpr));
+        canvas.height = Math.max(1, Math.round(rect.height * dpr));
+      }
+
+      // =========================================================================
+      // 2. PROCEDURAL WEB AUDIO ENGINE (No external audio files)
+      // =========================================================================
+      class SoundEngine {
+        constructor() {
+          this.ctx = null;
+          this.muted = false;
+          this.lastStepTime = 0;
+        }
+
+        unlock() {
+          if (this.muted) return;
+          try {
+            if (!this.ctx) {
+              const AudioCtx = window.AudioContext || window.webkitAudioContext;
+              if (AudioCtx) this.ctx = new AudioCtx();
+            }
+            if (this.ctx && this.ctx.state === 'suspended') {
+              this.ctx.resume();
+            }
+          } catch (err) {
+            // Audio not supported or blocked; fail gracefully
+          }
+        }
+
+        toggleMute() {
+          this.muted = !this.muted;
+          muteIcon.textContent = this.muted ? '🔇' : '🔊';
+          muteLabel.textContent = this.muted ? 'Muted' : 'Sound On';
+          if (!this.muted) this.unlock();
+        }
+
+        playFootstep(isHoof = false) {
+          if (this.muted || !this.ctx || this.ctx.state !== 'running') return;
+          const now = this.ctx.currentTime;
+          if (!isHoof && now - this.lastStepTime < 0.24) return;
+          if (!isHoof) this.lastStepTime = now;
+
+          try {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = isHoof ? 'triangle' : 'sine';
+            const baseFreq = isHoof ? 115 + Math.random() * 25 : 155 + Math.random() * 30;
+            osc.frequency.setValueAtTime(baseFreq, now);
+            osc.frequency.exponentialRampToValueAtTime(55, now + 0.06);
+
+            gain.gain.setValueAtTime(0.0001, now);
+            gain.gain.linearRampToValueAtTime(isHoof ? 0.045 : 0.032, now + 0.01);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.07);
+
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.08);
+          } catch (e) {}
+        }
+
+        playChime(stepIndex) {
+          if (this.muted || !this.ctx) return;
+          this.unlock();
+          const notes = [523.25, 659.25, 783.99]; // C5, E5, G5
+          const freq = notes[stepIndex % notes.length];
+          const now = this.ctx.currentTime;
+
+          try {
+            const osc = this.ctx.createOscillator();
+            const overtone = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            const overGain = this.ctx.createGain();
+
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, now);
+            overtone.type = 'triangle';
+            overtone.frequency.setValueAtTime(freq * 2, now);
+
+            gain.gain.setValueAtTime(0.001, now);
+            gain.gain.linearRampToValueAtTime(0.16, now + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.65);
+
+            overGain.gain.setValueAtTime(0.001, now);
+            overGain.gain.linearRampToValueAtTime(0.045, now + 0.015);
+            overGain.gain.exponentialRampToValueAtTime(0.0008, now + 0.35);
+
+            osc.connect(gain);
+            overtone.connect(overGain);
+            gain.connect(this.ctx.destination);
+            overGain.connect(this.ctx.destination);
+
+            osc.start(now);
+            overtone.start(now);
+            osc.stop(now + 0.7);
+            overtone.stop(now + 0.4);
+          } catch (e) {}
+        }
+
+        playWoodThud() {
+          if (this.muted || !this.ctx) return;
+          this.unlock();
+          const now = this.ctx.currentTime;
+          try {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(175, now);
+            osc.frequency.exponentialRampToValueAtTime(72, now + 0.18);
+
+            gain.gain.setValueAtTime(0.001, now);
+            gain.gain.linearRampToValueAtTime(0.18, now + 0.012);
+            gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.22);
+
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.24);
+          } catch (e) {}
+        }
+
+        playGateOpen() {
+          if (this.muted || !this.ctx) return;
+          this.unlock();
+          const notes = [523.25, 659.25, 783.99, 1046.5];
+          const now = this.ctx.currentTime;
+          notes.forEach((freq, idx) => {
+            try {
+              const t = now + idx * 0.095;
+              const osc = this.ctx.createOscillator();
+              const gain = this.ctx.createGain();
+              osc.type = 'sine';
+              osc.frequency.setValueAtTime(freq, t);
+              gain.gain.setValueAtTime(0.001, t);
+              gain.gain.linearRampToValueAtTime(0.14, t + 0.02);
+              gain.gain.exponentialRampToValueAtTime(0.0008, t + 0.75);
+              osc.connect(gain);
+              gain.connect(this.ctx.destination);
+              osc.start(t);
+              osc.stop(t + 0.8);
+            } catch (e) {}
+          });
+        }
+
+        playPop(high = false) {
+          if (this.muted || !this.ctx) return;
+          this.unlock();
+          const now = this.ctx.currentTime;
+          try {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(high ? 440 : 320, now);
+            osc.frequency.exponentialRampToValueAtTime(high ? 680 : 460, now + 0.08);
+            gain.gain.setValueAtTime(0.001, now);
+            gain.gain.linearRampToValueAtTime(0.1, now + 0.015);
+            gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.14);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.16);
+          } catch (e) {}
+        }
+
+        playHorseHappy() {
+          if (this.muted || !this.ctx) return;
+          this.unlock();
+          const now = this.ctx.currentTime;
+          const notes = [587.33, 880.0];
+          notes.forEach((freq, i) => {
+            try {
+              const t = now + i * 0.11;
+              const osc = this.ctx.createOscillator();
+              const gain = this.ctx.createGain();
+              osc.type = 'triangle';
+              osc.frequency.setValueAtTime(freq, t);
+              gain.gain.setValueAtTime(0.001, t);
+              gain.gain.linearRampToValueAtTime(0.12, t + 0.02);
+              gain.gain.exponentialRampToValueAtTime(0.0008, t + 0.35);
+              osc.connect(gain);
+              gain.connect(this.ctx.destination);
+              osc.start(t);
+              osc.stop(t + 0.38);
+            } catch (e) {}
+          });
+        }
+
+        playVictory() {
+          if (this.muted || !this.ctx) return;
+          this.unlock();
+          const chord = [392.0, 493.88, 587.33, 739.99, 880.0];
+          const now = this.ctx.currentTime;
+          chord.forEach((freq, i) => {
+            try {
+              const t = now + i * 0.08;
+              const osc = this.ctx.createOscillator();
+              const gain = this.ctx.createGain();
+              osc.type = 'sine';
+              osc.frequency.setValueAtTime(freq, t);
+              gain.gain.setValueAtTime(0.001, t);
+              gain.gain.linearRampToValueAtTime(0.11, t + 0.04);
+              gain.gain.exponentialRampToValueAtTime(0.0008, t + 1.4);
+              osc.connect(gain);
+              gain.connect(this.ctx.destination);
+              osc.start(t);
+              osc.stop(t + 1.45);
+            } catch (e) {}
+          });
+        }
+      }
+
+      const sound = new SoundEngine();
+
+      // =========================================================================
+      // 3. GAME STATE & WORLD LAYOUTS
+      // =========================================================================
+      const PUZZLE_ORDER = ['leaf', 'mushroom', 'sun'];
+
+      const state = {
+        room: 0, // 0 = Whispering Woods, 1 = Home Farm
+        time: 0,
+        transition: { active: false, phase: 'none', alpha: 0, targetRoom: 0, spawnX: 90, spawnY: 280 },
+        puzzle: {
+          step: 0,
+          solved: false,
+          gateOpenProgress: 0,
+          wrongShakeTimer: 0,
+          signRead: false
+        },
+        hasApple: false,
+        applesOnTree: 3,
+        fedHorseCount: 0,
+        victoryShown: false,
+        dialogueOpen: false,
+        dialogueAnchor: null,
+        clickRipple: null,
+        pendingInteractId: null,
+        particles: [],
+        motes: [],
+        smokePuffs: []
+      };
+
+      // Girl ("Maya")
+      const girl = {
+        x: 112,
+        y: 286,
+        vx: 0,
+        vy: 0,
+        speed: 175,
+        radius: 15,
+        facing: 1, // 1 = right, -1 = left
+        flipCooldown: 0,
+        walkCycle: 0,
+        moving: false,
+        target: null
+      };
+
+      // Loyal Horse ("Clover") — uses numeric facing (1 or -1) + hysteresis to prevent jitter
+      const horse = {
+        x: 52,
+        y: 292,
+        vx: 0,
+        vy: 0,
+        facing: 1, // 1 = right, -1 = left
+        flipCooldown: 0,
+        isFollowing: false,
+        trotCycle: 0,
+        moving: false,
+        hopTimer: 0,
+        grazePhase: 0,
+        hoofTimer: 0,
+        trail: []
+      };
+
+      const keys = Object.create(null);
+
+      // Room 0 (Whispering Woods) Props
+      const woodsTrees = [
+        { x: 64, y: 95, scale: 1.05, type: 'pine' },
+        { x: 182, y: 74, scale: 1.12, type: 'oak' },
+        { x: 325, y: 68, scale: 0.98, type: 'pine' },
+        { x: 472, y: 76, scale: 1.15, type: 'oak' },
+        { x: 635, y: 72, scale: 1.02, type: 'pine' },
+        { x: 790, y: 84, scale: 1.08, type: 'oak' },
+        { x: 905, y: 115, scale: 1.0, type: 'pine' },
+        // Bottom border trees
+        { x: 78, y: 475, scale: 1.1, type: 'oak' },
+        { x: 220, y: 492, scale: 0.96, type: 'pine' },
+        { x: 395, y: 486, scale: 1.08, type: 'oak' },
+        { x: 565, y: 495, scale: 1.0, type: 'pine' },
+        { x: 735, y: 484, scale: 1.12, type: 'oak' },
+        { x: 895, y: 455, scale: 1.02, type: 'pine' },
+        // Mid-clearing accent trees
+        { x: 290, y: 200, scale: 0.88, type: 'pine' },
+        { x: 625, y: 388, scale: 0.92, type: 'oak' }
+      ];
+
+      const appleTree = { x: 205, y: 386, scale: 1.02 };
+
+      const signpost = { x: 780, y: 215 };
+
+      const waystones = [
+        { id: 'waystone_leaf', symbol: 'leaf', label: 'Leaf Waystone', x: 358, y: 356, color: '#58b368' },
+        { id: 'waystone_mushroom', symbol: 'mushroom', label: 'Mushroom Waystone', x: 492, y: 175, color: '#e26a5a' },
+        { id: 'waystone_sun', symbol: 'sun', label: 'Sun Waystone', x: 665, y: 212, color: '#f2b838' }
+      ];
+
+      const woodsRocks = [
+        { x: 145, y: 196, r: 16 },
+        { x: 432, y: 395, r: 18 },
+        { x: 745, y: 365, r: 15 }
+      ];
+
+      const woodsFlowers = [
+        { x: 155, y: 245, c: '#fff3a8' }, { x: 265, y: 335, c: '#ffb8c9' },
+        { x: 395, y: 242, c: '#bfe2ff' }, { x: 445, y: 222, c: '#fff3a8' },
+        { x: 552, y: 338, c: '#ffb8c9' }, { x: 605, y: 248, c: '#fff3a8' },
+        { x: 710, y: 335, c: '#bfe2ff' }, { x: 315, y: 412, c: '#fff3a8' },
+        { x: 525, y: 418, c: '#ffb8c9' }, { x: 825, y: 342, c: '#fff3a8' }
+      ];
+
+      // Room 1 (Home Farm) Props
+      const farmTrees = [
+        { x: 84, y: 102, scale: 1.05, type: 'oak' },
+        { x: 465, y: 78, scale: 0.96, type: 'pine' },
+        { x: 878, y: 108, scale: 1.1, type: 'oak' },
+        { x: 96, y: 468, scale: 1.05, type: 'pine' },
+        { x: 874, y: 468, scale: 1.08, type: 'oak' }
+      ];
+
+      const barn = { x: 255, y: 176, w: 165, h: 112 };
+      const farmhouse = { x: 695, y: 214, w: 215, h: 132 };
+      const farmGarden = { x: 435, y: 386, w: 170, h: 78 };
+
+      const farmFlowers = [
+        { x: 160, y: 345, c: '#ffe87c' }, { x: 215, y: 365, c: '#ff9fb8' },
+        { x: 330, y: 338, c: '#ffe87c' }, { x: 560, y: 180, c: '#b8e0ff' },
+        { x: 645, y: 372, c: '#ffe87c' }, { x: 745, y: 382, c: '#ff9fb8' },
+        { x: 805, y: 356, c: '#ffe87c' }, { x: 382, y: 240, c: '#ff9fb8' }
+      ];
+
+      // =========================================================================
+      // 4. UI HELPERS & RESET
+      // =========================================================================
+      function initMotes() {
+        state.motes = [];
+        for (let i = 0; i < 24; i++) {
+          state.motes.push({
+            x: Math.random() * WORLD_W,
+            y: Math.random() * WORLD_H,
+            r: 1.4 + Math.random() * 2.2,
+            vx: 6 + Math.random() * 10,
+            vy: -4 + Math.random() * 8,
+            phase: Math.random() * Math.PI * 2
+          });
+        }
+      }
+
+      function updateRoomUI() {
+        if (state.room === 0) {
+          roomTitleEl.textContent = 'Whispering Woods';
+          roomDotEl.style.background = '#5ca65e';
+        } else {
+          roomTitleEl.textContent = 'Home Farm';
+          roomDotEl.style.background = '#e69d35';
+        }
+        applePillEl.classList.toggle('visible', state.hasApple);
+        updateObjectiveUI();
+      }
+
+      function updateObjectiveUI() {
+        if (state.room === 0) {
+          if (state.puzzle.solved) {
+            objectiveTextEl.textContent = 'Trail gate open! Head east →';
+          } else if (state.puzzle.step > 0) {
+            objectiveTextEl.textContent = `Waystones lit: ${state.puzzle.step} / 3`;
+          } else if (state.puzzle.signRead) {
+            objectiveTextEl.textContent = 'Light stones: Leaf → Mushroom → Sun';
+          } else {
+            objectiveTextEl.textContent = 'Inspect the signpost by the gate';
+          }
+        } else {
+          if (state.victoryShown) {
+            objectiveTextEl.textContent = 'Safe at Home Farm 🏡';
+          } else {
+            objectiveTextEl.textContent = 'Walk up to the farmhouse porch';
+          }
+        }
+      }
+
+      function openDialogue(title, text, showClue = false, anchor = null) {
+        dialogueTitle.textContent = title;
+        dialogueText.textContent = text;
+        clueStrip.style.display = showClue ? 'flex' : 'none';
+        dialogueBox.classList.add('open');
+        state.dialogueOpen = true;
+        state.dialogueAnchor = anchor ? { x: anchor.x, y: anchor.y } : null;
+      }
+
+      function closeDialogue() {
+        dialogueBox.classList.remove('open');
+        state.dialogueOpen = false;
+        state.dialogueAnchor = null;
+      }
+
+      function triggerVictory() {
+        if (state.victoryShown) return;
+        state.victoryShown = true;
+        girl.target = null;
+        closeDialogue();
+        sound.playVictory();
+        updateObjectiveUI();
+
+        if (state.fedHorseCount > 0) {
+          victoryMessage.textContent =
+            'You and Clover solved the Whispering Woods trail (with a sweet apple treat along the way!) and made it safely back to Home Farm.';
+        } else {
+          victoryMessage.textContent =
+            'You and Clover solved the Whispering Woods trail and made it safely back to Home Farm just in time for warm cocoa and sweet hay.';
+        }
+        victoryOverlay.classList.add('open');
+      }
+
+      function resetGame() {
+        victoryOverlay.classList.remove('open');
+        closeDialogue();
+
+        state.room = 0;
+        state.transition = { active: false, phase: 'none', alpha: 0, targetRoom: 0, spawnX: 90, spawnY: 280 };
+        state.puzzle = { step: 0, solved: false, gateOpenProgress: 0, wrongShakeTimer: 0, signRead: false };
+        state.hasApple = false;
+        state.applesOnTree = 3;
+        state.fedHorseCount = 0;
+        state.victoryShown = false;
+        state.pendingInteractId = null;
+        state.clickRipple = null;
+        state.particles = [];
+        state.smokePuffs = [];
+
+        girl.x = 112;
+        girl.y = 286;
+        girl.vx = 0;
+        girl.vy = 0;
+        girl.facing = 1;
+        girl.flipCooldown = 0;
+        girl.target = null;
+
+        horse.x = 52;
+        horse.y = 292;
+        horse.vx = 0;
+        horse.vy = 0;
+        horse.facing = 1;
+        horse.flipCooldown = 0;
+        horse.isFollowing = false;
+        horse.trail = [];
+        horse.hopTimer = 0;
+
+        updateRoomUI();
+      }
+
+      function spawnParticles(x, y, count, type = 'sparkle', color = '#ffd966') {
+        for (let i = 0; i < count; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const speed = type === 'heart' ? 25 + Math.random() * 35 : 40 + Math.random() * 85;
+          state.particles.push({
+            x,
+            y,
+            vx: Math.cos(angle) * speed * (type === 'heart' ? 0.5 : 1),
+            vy: Math.sin(angle) * speed - (type === 'heart' ? 55 : 35),
+            life: 0,
+            maxLife: type === 'heart' ? 1.05 + Math.random() * 0.35 : 0.65 + Math.random() * 0.35,
+            size: type === 'heart' ? 9 + Math.random() * 4 : 3 + Math.random() * 3.5,
+            type,
+            color
+          });
+        }
+      }
+
+      // =========================================================================
+      // 5. COLLISIONS & INTERACTABLES
+      // =========================================================================
+      function getRoomColliders(room) {
+        const list = [];
+        if (room === 0) {
+          woodsTrees.forEach(t => list.push({ type: 'circle', x: t.x, y: t.y, r: 22 * t.scale }));
+          list.push({ type: 'circle', x: appleTree.x, y: appleTree.y, r: 22 });
+          woodsRocks.forEach(rk => list.push({ type: 'circle', x: rk.x, y: rk.y, r: rk.r }));
+          waystones.forEach(ws => list.push({ type: 'circle', x: ws.x, y: ws.y, r: 18 }));
+          list.push({ type: 'circle', x: signpost.x, y: signpost.y, r: 12 });
+
+          // East border wooden fence posts (above & below the trail gate)
+          list.push({ type: 'box', x: 874, y: 0, w: 36, h: 212 });
+          list.push({ type: 'box', x: 874, y: 342, w: 36, h: 210 });
+
+          // Closed gate blocks path until puzzle solved
+          if (!state.puzzle.solved) {
+            list.push({ type: 'box', x: 874, y: 210, w: 34, h: 134 });
+          }
+        } else {
+          farmTrees.forEach(t => list.push({ type: 'circle', x: t.x, y: t.y, r: 22 * t.scale }));
+          // Barn & Farmhouse footprints
+          list.push({ type: 'box', x: barn.x - barn.w / 2 + 8, y: barn.y - 24, w: barn.w - 16, h: 66 });
+          list.push({ type: 'box', x: farmhouse.x - farmhouse.w / 2 + 10, y: farmhouse.y - 28, w: farmhouse.w - 20, h: 74 });
+          // Vegetable patch fence
+          list.push({ type: 'box', x: farmGarden.x - farmGarden.w / 2, y: farmGarden.y - farmGarden.h / 2, w: farmGarden.w, h: farmGarden.h });
+        }
+        return list;
+      }
+
+      function resolveCollisions(entity, colliders) {
+        // Screen edges (allow open trail exits)
+        const minY = 58;
+        const maxY = WORLD_H - 36;
+        const canExitEast = state.room === 0 && state.puzzle.solved && entity.y > 218 && entity.y < 336;
+        const canExitWest = state.room === 1 && entity.y > 224 && entity.y < 344;
+
+        if (!canExitWest && entity.x < 30) entity.x = 30;
+        if (!canExitEast && entity.x > WORLD_W - 30) entity.x = WORLD_W - 30;
+        if (entity.y < minY) entity.y = minY;
+        if (entity.y > maxY) entity.y = maxY;
+
+        for (let i = 0; i < colliders.length; i++) {
+          const c = colliders[i];
+          if (c.type === 'circle') {
+            const dx = entity.x - c.x;
+            const dy = entity.y - c.y;
+            const minDist = entity.radius + c.r;
+            const distSq = dx * dx + dy * dy;
+            if (distSq < minDist * minDist) {
+              const dist = Math.sqrt(distSq) || 0.001;
+              const overlap = minDist - dist;
+              entity.x += (dx / dist) * overlap;
+              entity.y += (dy / dist) * overlap;
+            }
+          } else if (c.type === 'box') {
+            const closestX = Math.max(c.x, Math.min(entity.x, c.x + c.w));
+            const closestY = Math.max(c.y, Math.min(entity.y, c.y + c.h));
+            const dx = entity.x - closestX;
+            const dy = entity.y - closestY;
+            const distSq = dx * dx + dy * dy;
+            if (distSq < entity.radius * entity.radius) {
+              const dist = Math.sqrt(distSq) || 0.001;
+              const overlap = entity.radius - dist;
+              entity.x += (dx / dist) * overlap;
+              entity.y += (dy / dist) * overlap;
+            }
+          }
+        }
+      }
+
+      function getInteractables() {
+        const items = [];
+        if (state.room === 0) {
+          items.push({
+            id: 'signpost',
+            label: 'Read Signpost',
+            x: signpost.x,
+            y: signpost.y,
+            hitR: 36,
+            reach: 74
+          });
+
+          waystones.forEach(ws => {
+            items.push({
+              id: ws.id,
+              label: ws.label,
+              x: ws.x,
+              y: ws.y,
+              hitR: 34,
+              reach: 72
+            });
+          });
+
+          items.push({
+            id: 'apple_tree',
+            label: state.hasApple ? 'Apple Tree' : 'Pick Apple',
+            x: appleTree.x,
+            y: appleTree.y,
+            hitR: 44,
+            reach: 86
+          });
+        } else {
+          items.push({
+            id: 'farmhouse',
+            label: 'Go Inside Home',
+            x: farmhouse.x,
+            y: farmhouse.y + 62,
+            hitR: 62,
+            reach: 96
+          });
+          items.push({
+            id: 'barn',
+            label: 'Visit Barn',
+            x: barn.x,
+            y: barn.y + 52,
+            hitR: 54,
+            reach: 90
+          });
+        }
+
+        // Clover is always interactable (pet or feed apple!)
+        items.push({
+          id: 'horse',
+          label: state.hasApple ? 'Feed Clover 🍎' : 'Pet Clover',
+          x: horse.x,
+          y: horse.y,
+          hitR: 38,
+          reach: 84
+        });
+
+        return items;
+      }
+
+      function getNearestInteractable() {
+        const items = getInteractables();
+        let best = null;
+        let bestDist = Infinity;
+        for (const item of items) {
+          const d = Math.hypot(girl.x - item.x, girl.y - item.y);
+          if (d <= item.reach && d < bestDist) {
+            best = item;
+            bestDist = d;
+          }
+        }
+        return best;
+      }
+
+      function handleInteract(id) {
+        if (id === 'signpost') {
+          state.puzzle.signRead = true;
+          sound.playPop(false);
+          updateObjectiveUI();
+          if (state.puzzle.solved) {
+            openDialogue(
+              'Woodland Signpost',
+              'The trail gate stands wide open! Follow the sunlit dirt path east to reach Home Farm.',
+              false,
+              signpost
+            );
+          } else {
+            openDialogue(
+              'Woodland Signpost',
+              '"To open the Homeward Gate, awaken the three forest Waystones in order of a woodland day:"',
+              true,
+              signpost
+            );
+          }
+          return;
+        }
+
+        if (id.startsWith('waystone_')) {
+          const ws = waystones.find(w => w.id === id);
+          if (!ws) return;
+
+          if (state.puzzle.solved) {
+            sound.playChime(2);
+            spawnParticles(ws.x, ws.y - 24, 8, 'sparkle', ws.color);
+            openDialogue(ws.label, 'The ancient rune hums warmly. The trail gate to Home Farm is open!', false, ws);
+            return;
+          }
+
+          const expected = PUZZLE_ORDER[state.puzzle.step];
+          if (ws.symbol === expected) {
+            sound.playChime(state.puzzle.step);
+            state.puzzle.step += 1;
+            spawnParticles(ws.x, ws.y - 24, 14, 'sparkle', ws.color);
+
+            if (state.puzzle.step >= PUZZLE_ORDER.length) {
+              state.puzzle.solved = true;
+              sound.playGateOpen();
+              spawnParticles(886, 276, 26, 'sparkle', '#ffe073');
+              openDialogue(
+                'Trail Gate Unlocked!',
+                'A gentle chime echoes through the trees as the wooden gate swings open. Home Farm is just past the eastern trail!',
+                false,
+                ws
+              );
+            } else {
+              const remaining = PUZZLE_ORDER.length - state.puzzle.step;
+              openDialogue(
+                ws.label,
+                `The ${ws.symbol} rune glows brightly! (${remaining} more ${remaining === 1 ? 'stone' : 'stones'} to awaken.)`,
+                false,
+                ws
+              );
+            }
+            updateObjectiveUI();
+          } else {
+            // Check if already lit
+            const litIdx = PUZZLE_ORDER.indexOf(ws.symbol);
+            if (litIdx < state.puzzle.step) {
+              sound.playPop(true);
+              openDialogue(ws.label, 'This Waystone is already glowing softly.', false, ws);
+            } else {
+              sound.playWoodThud();
+              state.puzzle.step = 0;
+              state.puzzle.wrongShakeTimer = 0.45;
+              updateObjectiveUI();
+              openDialogue(
+                'The Stones Dimmed...',
+                'Hmm, that wasn\'t the right order! Check the wooden signpost near the gate for the sequence.',
+                true,
+                ws
+              );
+            }
+          }
+          return;
+        }
+
+        if (id === 'apple_tree') {
+          if (state.hasApple) {
+            sound.playPop(false);
+            openDialogue('Sweet Apple Tree', 'You already have a crisp red apple in your pocket—Clover would love it!', false, appleTree);
+          } else if (state.applesOnTree > 0) {
+            state.hasApple = true;
+            state.applesOnTree -= 1;
+            sound.playPop(true);
+            spawnParticles(appleTree.x, appleTree.y - 42, 10, 'sparkle', '#ff7b6b');
+            updateRoomUI();
+            openDialogue('Sweet Apple Tree', 'You picked a shiny red apple! Walk over to Clover to share a treat.', false, appleTree);
+          } else {
+            sound.playPop(false);
+            openDialogue('Sweet Apple Tree', 'The lower branches are bare now, and Clover looks very happy!', false, appleTree);
+          }
+          return;
+        }
+
+        if (id === 'horse') {
+          if (state.hasApple) {
+            state.hasApple = false;
+            state.fedHorseCount += 1;
+            horse.hopTimer = 0.45;
+            sound.playHorseHappy();
+            spawnParticles(horse.x, horse.y - 36, 10, 'heart', '#ff6b81');
+            updateRoomUI();
+            openDialogue('Clover', 'Crunch, crunch! Clover gives a joyful little hop and nudges your shoulder.', false, horse);
+          } else {
+            horse.hopTimer = 0.3;
+            sound.playPop(true);
+            spawnParticles(horse.x, horse.y - 36, 5, 'heart', '#ff8599');
+            openDialogue(
+              'Clover',
+              state.room === 0
+                ? 'Clover nickers softly, ready to follow you down the forest trail.'
+                : 'Clover flicks his ears happily—he smells fresh hay from the barn!',
+              false,
+              horse
+            );
+          }
+          return;
+        }
+
+        if (id === 'farmhouse') {
+          if (!state.victoryShown) {
+            triggerVictory();
+          } else {
+            sound.playPop(true);
+            openDialogue('Home Farmhouse', 'Warm lantern light glows from the kitchen window. It feels good to be home!', false, farmhouse);
+          }
+          return;
+        }
+
+        if (id === 'barn') {
+          sound.playPop(false);
+          openDialogue('Clover\'s Barn', 'Fresh golden straw and a clean water trough wait inside for Clover after your woodland journey.', false, barn);
+        }
+      }
+
+      function startRoomTransition(targetRoom, spawnX, spawnY) {
+        if (state.transition.active) return;
+        closeDialogue();
+        state.pendingInteractId = null;
+        girl.target = null;
+        state.transition = {
+          active: true,
+          phase: 'out',
+          alpha: 0,
+          targetRoom,
+          spawnX,
+          spawnY
+        };
+      }
+
+      // =========================================================================
+      // 6. UPDATE LOOP
+      // =========================================================================
+      function update(dt) {
+        state.time += dt;
+
+        // Gate opening animation
+        if (state.puzzle.solved && state.puzzle.gateOpenProgress < 1) {
+          state.puzzle.gateOpenProgress = Math.min(1, state.puzzle.gateOpenProgress + dt * 1.45);
+        }
+        if (state.puzzle.wrongShakeTimer > 0) {
+          state.puzzle.wrongShakeTimer = Math.max(0, state.puzzle.wrongShakeTimer - dt);
+        }
+        if (horse.hopTimer > 0) {
+          horse.hopTimer = Math.max(0, horse.hopTimer - dt);
+        }
+
+        // Click ripple decay
+        if (state.clickRipple) {
+          state.clickRipple.t += dt;
+          if (state.clickRipple.t > 0.45) state.clickRipple = null;
+        }
+
+        // Room transition fade
+        if (state.transition.active) {
+          const tr = state.transition;
+          if (tr.phase === 'out') {
+            tr.alpha = Math.min(1, tr.alpha + dt * 2.8);
+            if (tr.alpha >= 1) {
+              state.room = tr.targetRoom;
+              girl.x = tr.spawnX;
+              girl.y = tr.spawnY;
+              girl.facing = tr.targetRoom === 1 ? 1 : -1;
+              girl.flipCooldown = 0;
+
+              horse.x = tr.targetRoom === 1 ? tr.spawnX - 58 : tr.spawnX + 58;
+              horse.y = tr.spawnY + 6;
+              horse.vx = 0;
+              horse.vy = 0;
+              horse.facing = girl.facing;
+              horse.flipCooldown = 0;
+              horse.isFollowing = false;
+              horse.trail = [];
+
+              state.smokePuffs = [];
+              updateRoomUI();
+              tr.phase = 'in';
+            }
+          } else {
+            tr.alpha = Math.max(0, tr.alpha - dt * 2.6);
+            if (tr.alpha <= 0) {
+              tr.active = false;
+              tr.phase = 'none';
+            }
+          }
+          return;
+        }
+
+        // --- Girl Movement ---
+        girl.flipCooldown = Math.max(0, girl.flipCooldown - dt);
+        let moveX = 0;
+        let moveY = 0;
+
+        if (!victoryOverlay.classList.contains('open')) {
+          if (keys['w'] || keys['arrowup']) moveY -= 1;
+          if (keys['s'] || keys['arrowdown']) moveY += 1;
+          if (keys['a'] || keys['arrowleft']) moveX -= 1;
+          if (keys['d'] || keys['arrowright']) moveX += 1;
+
+          if (moveX !== 0 || moveY !== 0) {
+            girl.target = null;
+            state.pendingInteractId = null;
+          } else if (girl.target) {
+            const dx = girl.target.x - girl.x;
+            const dy = girl.target.y - girl.y;
+            const dist = Math.hypot(dx, dy);
+            if (dist > 8) {
+              moveX = dx / dist;
+              moveY = dy / dist;
+            } else {
+              girl.target = null;
+            }
+          }
+        }
+
+        const mag = Math.hypot(moveX, moveY);
+        if (mag > 0.01) {
+          moveX /= mag;
+          moveY /= mag;
+          girl.vx = moveX * girl.speed;
+          girl.vy = moveY * girl.speed;
+          girl.x += girl.vx * dt;
+          girl.y += girl.vy * dt;
+          girl.moving = true;
+          girl.walkCycle += dt * 10.5;
+
+          if (Math.abs(girl.vx) > 28 && girl.flipCooldown <= 0) {
+            const nextFacing = girl.vx > 0 ? 1 : -1;
+            if (nextFacing !== girl.facing) {
+              girl.facing = nextFacing;
+              girl.flipCooldown = 0.16;
+            }
+          }
+          sound.playFootstep(false);
+        } else {
+          girl.vx = 0;
+          girl.vy = 0;
+          girl.moving = false;
+        }
+
+        const colliders = getRoomColliders(state.room);
+        resolveCollisions(girl, colliders);
+
+        // Trigger pending click-to-interact once in range
+        if (state.pendingInteractId) {
+          const items = getInteractables();
+          const targetObj = items.find(it => it.id === state.pendingInteractId);
+          if (targetObj) {
+            const d = Math.hypot(girl.x - targetObj.x, girl.y - targetObj.y);
+            if (d <= targetObj.reach) {
+              girl.target = null;
+              const idToRun = state.pendingInteractId;
+              state.pendingInteractId = null;
+              handleInteract(idToRun);
+            }
+          } else {
+            state.pendingInteractId = null;
+          }
+        }
+
+        // Auto-close dialogue if player walks far away
+        if (state.dialogueOpen && state.dialogueAnchor) {
+          const distFromAnchor = Math.hypot(girl.x - state.dialogueAnchor.x, girl.y - state.dialogueAnchor.y);
+          if (distFromAnchor > 160) {
+            closeDialogue();
+          }
+        }
+
+        // --- Horse ("Clover") Smooth Trail-Following AI with Hysteresis & Anti-Jitter ---
+        horse.flipCooldown = Math.max(0, horse.flipCooldown - dt);
+
+        if (horse.trail.length === 0) {
+          horse.trail.push({ x: girl.x, y: girl.y });
+        } else {
+          const last = horse.trail[horse.trail.length - 1];
+          if (Math.hypot(girl.x - last.x, girl.y - last.y) > 14) {
+            horse.trail.push({ x: girl.x, y: girl.y });
+            if (horse.trail.length > 35) horse.trail.shift();
+          }
+        }
+
+        // Prune reached breadcrumbs so Clover never snaps backward
+        while (
+          horse.trail.length > 1 &&
+          Math.hypot(horse.trail[0].x - horse.x, horse.trail[0].y - horse.y) < 28
+        ) {
+          horse.trail.shift();
+        }
+
+        const distToGirl = Math.hypot(girl.x - horse.x, girl.y - horse.y);
+        const startFollowDist = 66;
+        const stopFollowDist = 52;
+
+        if (!horse.isFollowing && distToGirl > startFollowDist) {
+          horse.isFollowing = true;
+        } else if (horse.isFollowing && distToGirl < stopFollowDist) {
+          horse.isFollowing = false;
+          horse.trail = [{ x: girl.x, y: girl.y }];
+        }
+
+        let desiredVx = 0;
+        let desiredVy = 0;
+        let targetDx = girl.x - horse.x;
+
+        if (horse.isFollowing) {
+          const targetPt = horse.trail.length > 0 ? horse.trail[0] : { x: girl.x, y: girl.y };
+          const dx = targetPt.x - horse.x;
+          const dy = targetPt.y - horse.y;
+          const d = Math.hypot(dx, dy) || 1;
+          targetDx = dx;
+
+          const followSpeed = Math.min(
+            girl.speed * 1.0,
+            Math.max(68, (distToGirl - stopFollowDist) * 3.5)
+          );
+          desiredVx = (dx / d) * followSpeed;
+          desiredVy = (dy / d) * followSpeed;
+        }
+
+        const damp = Math.min(1, dt * (horse.isFollowing ? 10 : 12));
+        horse.vx += (desiredVx - horse.vx) * damp;
+        horse.vy += (desiredVy - horse.vy) * damp;
+
+        const horseSpeed = Math.hypot(horse.vx, horse.vy);
+        if (horseSpeed > 6) {
+          horse.x += horse.vx * dt;
+          horse.y += horse.vy * dt;
+          horse.moving = horseSpeed > 18;
+          if (horse.moving) {
+            horse.trotCycle += dt * (6.5 + (horseSpeed / girl.speed) * 3.5);
+            horse.hoofTimer += dt;
+            if (horse.hoofTimer > 0.34) {
+              horse.hoofTimer = 0;
+              sound.playFootstep(true);
+            }
+          }
+
+          // Numeric facing flip with speed threshold, delta threshold, and cooldown
+          if (
+            Math.abs(horse.vx) > 25 &&
+            Math.abs(targetDx) > 14 &&
+            horse.flipCooldown <= 0
+          ) {
+            const nextFacing = horse.vx > 0 ? 1 : -1;
+            if (nextFacing !== horse.facing) {
+              horse.facing = nextFacing;
+              horse.flipCooldown = 0.18;
+            }
+          }
+        } else {
+          horse.vx = 0;
+          horse.vy = 0;
+          horse.moving = false;
+          horse.grazePhase += dt * 1.6;
+        }
+
+        // Keep Clover within cozy screen margins
+        horse.x = Math.max(24, Math.min(WORLD_W - 24, horse.x));
+        horse.y = Math.max(66, Math.min(WORLD_H - 34, horse.y));
+
+        // --- Room Edge Transitions ---
+        if (state.room === 0 && state.puzzle.solved && girl.x > WORLD_W - 22 && girl.y > 215 && girl.y < 340) {
+          startRoomTransition(1, 88, 286);
+        } else if (state.room === 1 && girl.x < 22 && girl.y > 220 && girl.y < 350) {
+          startRoomTransition(0, WORLD_W - 108, 276);
+        }
+
+        // --- Home Farm Porch Auto-Victory ---
+        if (state.room === 1 && !state.victoryShown) {
+          const porchDist = Math.hypot(girl.x - farmhouse.x, girl.y - (farmhouse.y + 68));
+          if (porchDist < 54) {
+            triggerVictory();
+          }
+        }
+
+        // --- Ambient Motes ---
+        for (const m of state.motes) {
+          m.x += m.vx * dt;
+          m.y += (m.vy + Math.sin(state.time * 1.4 + m.phase) * 6) * dt;
+          if (m.x > WORLD_W + 10) m.x = -10;
+          if (m.y < -10) m.y = WORLD_H + 10;
+          if (m.y > WORLD_H + 10) m.y = -10;
+        }
+
+        // --- Chimney Smoke in Home Farm ---
+        if (state.room === 1) {
+          if (Math.random() < dt * 2.4) {
+            state.smokePuffs.push({
+              x: farmhouse.x + 62,
+              y: farmhouse.y - 104,
+              r: 6 + Math.random() * 4,
+              life: 0,
+              maxLife: 2.6 + Math.random() * 0.8
+            });
+          }
+          for (let i = state.smokePuffs.length - 1; i >= 0; i--) {
+            const p = state.smokePuffs[i];
+            p.life += dt;
+            p.x += (12 + Math.sin(state.time + i) * 6) * dt;
+            p.y -= 24 * dt;
+            p.r += 7 * dt;
+            if (p.life >= p.maxLife) state.smokePuffs.splice(i, 1);
+          }
+        }
+
+        // --- Particles (Sparkles & Hearts) ---
+        for (let i = state.particles.length - 1; i >= 0; i--) {
+          const p = state.particles[i];
+          p.life += dt;
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          if (p.type === 'sparkle') p.vy += 90 * dt;
+          if (p.life >= p.maxLife) state.particles.splice(i, 1);
+        }
+      }
+
+      // =========================================================================
+      // 7. PAINTERLY 3/4-ANGLE RENDERING FUNCTIONS
+      // =========================================================================
+      function drawShadow(x, y, rx, ry, alpha = 0.24) {
+        ctx.save();
+        ctx.fillStyle = `rgba(18, 28, 16, ${alpha})`;
+        ctx.beginPath();
+        ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function drawWoodsGround() {
+        // Lush sunlit woodland meadow gradient
+        const grad = ctx.createLinearGradient(0, 0, 0, WORLD_H);
+        grad.addColorStop(0, '#5a8f4c');
+        grad.addColorStop(0.5, '#6da456');
+        grad.addColorStop(1, '#4f8043');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+
+        // Soft dappled moss patches
+        ctx.fillStyle = 'rgba(143, 194, 98, 0.24)';
+        const patches = [
+          [180, 180, 95, 48], [460, 290, 125, 62], [690, 175, 90, 44], [340, 420, 110, 50]
+        ];
+        for (const [px, py, rx, ry] of patches) {
+          ctx.beginPath();
+          ctx.ellipse(px, py, rx, ry, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Winding dirt trail from west to east gate
+        ctx.save();
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+
+        // Outer soft grass-dirt blend
+        ctx.strokeStyle = '#a89463';
+        ctx.lineWidth = 86;
+        ctx.beginPath();
+        ctx.moveTo(-20, 292);
+        ctx.bezierCurveTo(220, 298, 300, 240, 480, 276);
+        ctx.bezierCurveTo(640, 306, 740, 276, WORLD_W + 30, 276);
+        ctx.stroke();
+
+        // Warm sandy center path
+        ctx.strokeStyle = '#d4bc88';
+        ctx.lineWidth = 66;
+        ctx.stroke();
+
+        // Subtle highlight pebbles along trail
+        ctx.fillStyle = 'rgba(255, 246, 220, 0.32)';
+        const pebbles = [
+          [90, 286, 6], [230, 278, 5], [375, 260, 7], [515, 284, 5], [665, 290, 6], [810, 276, 5]
+        ];
+        for (const [x, y, r] of pebbles) {
+          ctx.beginPath();
+          ctx.ellipse(x, y, r, r * 0.55, 0.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+
+        // Wildflowers
+        for (const f of woodsFlowers) {
+          ctx.fillStyle = '#3f7337';
+          ctx.beginPath();
+          ctx.arc(f.x, f.y + 3, 4.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = f.c;
+          ctx.beginPath();
+          ctx.arc(f.x, f.y, 3.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      function drawFarmGround() {
+        // Warm golden-green farmyard meadow
+        const grad = ctx.createLinearGradient(0, 0, WORLD_W, WORLD_H);
+        grad.addColorStop(0, '#78ad58');
+        grad.addColorStop(0.55, '#89bc61');
+        grad.addColorStop(1, '#6fa04f');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+
+        // Sunlit farmyard dirt road & courtyard
+        ctx.save();
+        ctx.lineCap = 'round';
+        ctx.strokeStyle = '#b99f6a';
+        ctx.lineWidth = 84;
+        ctx.beginPath();
+        ctx.moveTo(-20, 286);
+        ctx.quadraticCurveTo(260, 286, 460, 284);
+        ctx.quadraticCurveTo(600, 284, farmhouse.x, farmhouse.y + 72);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#dfca96';
+        ctx.lineWidth = 64;
+        ctx.stroke();
+
+        // Branch path up to barn
+        ctx.strokeStyle = '#dfca96';
+        ctx.lineWidth = 44;
+        ctx.beginPath();
+        ctx.moveTo(255, 286);
+        ctx.lineTo(barn.x, barn.y + 42);
+        ctx.stroke();
+        ctx.restore();
+
+        // Garden soil bed
+        const gx = farmGarden.x - farmGarden.w / 2;
+        const gy = farmGarden.y - farmGarden.h / 2;
+        ctx.fillStyle = '#734b30';
+        ctx.beginPath();
+        ctx.roundRect(gx, gy, farmGarden.w, farmGarden.h, 10);
+        ctx.fill();
+
+        // Soil furrows & leafy veggies
+        for (let row = 0; row < 3; row++) {
+          const ry = gy + 16 + row * 22;
+          ctx.fillStyle = '#5c3a23';
+          ctx.fillRect(gx + 12, ry, farmGarden.w - 24, 8);
+          for (let col = 0; col < 5; col++) {
+            const vx = gx + 24 + col * 30;
+            ctx.fillStyle = row === 1 ? '#e87d35' : '#58a84e';
+            ctx.beginPath();
+            ctx.arc(vx, ry + 2, 6, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#79c965';
+            ctx.beginPath();
+            ctx.arc(vx - 3, ry - 2, 4.5, 0, Math.PI * 2);
+            ctx.arc(vx + 3, ry - 2, 4.5, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        // Wildflowers
+        for (const f of farmFlowers) {
+          ctx.fillStyle = '#4f8540';
+          ctx.beginPath();
+          ctx.arc(f.x, f.y + 3, 4.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = f.c;
+          ctx.beginPath();
+          ctx.arc(f.x, f.y, 3.4, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      function drawTree(x, y, scale, type, withApples = 0) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.scale(scale, scale);
+
+        const sway = Math.sin(state.time * 1.4 + x * 0.03) * 2.2;
+        drawShadow(4, 4, 34, 15, 0.24);
+
+        // Trunk
+        ctx.fillStyle = '#6d492e';
+        ctx.beginPath();
+        ctx.roundRect(-8, -38, 16, 42, 4);
+        ctx.fill();
+        ctx.fillStyle = '#855c3c';
+        ctx.fillRect(-5, -36, 5, 38);
+
+        if (type === 'pine') {
+          // Layered 3/4 pine boughs
+          const layers = [
+            { y: -26, w: 36, h: 34, c: '#2e6338' },
+            { y: -48, w: 30, h: 32, c: '#397843' },
+            { y: -68, w: 22, h: 28, c: '#4a9152' }
+          ];
+          for (const l of layers) {
+            ctx.fillStyle = l.c;
+            ctx.beginPath();
+            ctx.moveTo(sway * 0.6, l.y - l.h);
+            ctx.lineTo(-l.w + sway * 0.3, l.y);
+            ctx.lineTo(l.w + sway * 0.3, l.y);
+            ctx.closePath();
+            ctx.fill();
+          }
+        } else {
+          // Lush rounded storybook oak canopy
+          ctx.fillStyle = '#336b3a';
+          ctx.beginPath();
+          ctx.arc(-18 + sway * 0.5, -46, 23, 0, Math.PI * 2);
+          ctx.arc(18 + sway * 0.5, -44, 22, 0, Math.PI * 2);
+          ctx.arc(0 + sway * 0.7, -64, 27, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#4c8f4c';
+          ctx.beginPath();
+          ctx.arc(-12 + sway * 0.6, -54, 19, 0, Math.PI * 2);
+          ctx.arc(14 + sway * 0.6, -52, 18, 0, Math.PI * 2);
+          ctx.arc(2 + sway * 0.8, -68, 21, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Sunlit crown highlight
+          ctx.fillStyle = '#73b864';
+          ctx.beginPath();
+          ctx.arc(-5 + sway * 0.8, -72, 13, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Optional shiny red apples
+          if (withApples > 0) {
+            const spots = [
+              [-14, -46], [12, -52], [0, -38]
+            ];
+            for (let i = 0; i < Math.min(withApples, spots.length); i++) {
+              const [ax, ay] = spots[i];
+              ctx.fillStyle = '#df4136';
+              ctx.beginPath();
+              ctx.arc(ax + sway * 0.6, ay, 5.5, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.fillStyle = '#ffaba3';
+              ctx.beginPath();
+              ctx.arc(ax - 1.6 + sway * 0.6, ay - 1.8, 1.8, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+        }
+
+        ctx.restore();
+      }
+
+      function drawRock(rk) {
+        drawShadow(rk.x + 2, rk.y + 4, rk.r + 3, rk.r * 0.55, 0.22);
+        ctx.save();
+        ctx.translate(rk.x, rk.y);
+        ctx.fillStyle = '#7d857e';
+        ctx.beginPath();
+        ctx.ellipse(0, -4, rk.r, rk.r * 0.72, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#9aa39b';
+        ctx.beginPath();
+        ctx.ellipse(-3, -7, rk.r * 0.65, rk.r * 0.45, -0.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function drawSignpost() {
+        drawShadow(signpost.x + 2, signpost.y + 3, 15, 7, 0.25);
+        ctx.save();
+        ctx.translate(signpost.x, signpost.y);
+
+        // Wooden post
+        ctx.fillStyle = '#6c472b';
+        ctx.fillRect(-4, -44, 8, 46);
+
+        // Angled signboard
+        ctx.fillStyle = '#c4925a';
+        ctx.strokeStyle = '#6c472b';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(-24, -44, 48, 22, 5);
+        ctx.fill();
+        ctx.stroke();
+
+        // Carved lines representing the clue
+        ctx.fillStyle = '#5c3b20';
+        ctx.fillRect(-16, -37, 32, 3);
+        ctx.fillRect(-12, -30, 24, 3);
+        ctx.restore();
+      }
+
+      function drawWaystone(ws) {
+        const orderIndex = PUZZLE_ORDER.indexOf(ws.symbol);
+        const isLit = state.puzzle.solved || orderIndex < state.puzzle.step;
+        const shakeX = state.puzzle.wrongShakeTimer > 0
+          ? Math.sin(state.time * 55) * 4 * (state.puzzle.wrongShakeTimer / 0.45)
+          : 0;
+
+        drawShadow(ws.x + 2, ws.y + 4, 22, 10, 0.26);
+        ctx.save();
+        ctx.translate(ws.x + shakeX, ws.y);
+
+        // Subtle aura when lit
+        if (isLit) {
+          const pulse = 0.75 + Math.sin(state.time * 4 + orderIndex) * 0.25;
+          const aura = ctx.createRadialGradient(0, -20, 4, 0, -20, 38);
+          aura.addColorStop(0, ws.color + '88');
+          aura.addColorStop(1, ws.color + '00');
+          ctx.fillStyle = aura;
+          ctx.globalAlpha = pulse;
+          ctx.beginPath();
+          ctx.arc(0, -20, 38, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.globalAlpha = 1;
+        }
+
+        // Standing carved monolith
+        ctx.fillStyle = isLit ? '#9ba89e' : '#7b857e';
+        ctx.strokeStyle = '#4c544e';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(-16, 2);
+        ctx.lineTo(-14, -36);
+        ctx.quadraticCurveTo(0, -48, 14, -36);
+        ctx.lineTo(16, 2);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Carved symbol
+        ctx.fillStyle = isLit ? ws.color : '#49524c';
+        ctx.strokeStyle = isLit ? '#fffbe6' : '#3d4540';
+        ctx.lineWidth = 1.5;
+
+        if (ws.symbol === 'leaf') {
+          ctx.beginPath();
+          ctx.ellipse(0, -20, 7, 11, 0.35, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        } else if (ws.symbol === 'mushroom') {
+          ctx.fillRect(-3.5, -18, 7, 9);
+          ctx.beginPath();
+          ctx.arc(0, -20, 9.5, Math.PI, 0);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        } else if (ws.symbol === 'sun') {
+          ctx.beginPath();
+          ctx.arc(0, -21, 7.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+
+        ctx.restore();
+      }
+
+      function drawWoodsGateAndFence() {
+        const fenceX = 888;
+        ctx.save();
+
+        // Top & bottom split-rail wooden fences
+        const drawFenceSection = (yStart, yEnd) => {
+          ctx.fillStyle = '#8b5e38';
+          ctx.fillRect(fenceX - 3, yStart, 6, yEnd - yStart);
+          for (let py = yStart; py <= yEnd; py += 36) {
+            drawShadow(fenceX + 3, py + 4, 8, 4, 0.22);
+            ctx.fillStyle = '#6f4829';
+            ctx.beginPath();
+            ctx.roundRect(fenceX - 6, py - 24, 12, 28, 3);
+            ctx.fill();
+          }
+        };
+
+        drawFenceSection(60, 208);
+        drawFenceSection(346, 496);
+
+        // Swinging Trail Gate
+        const openAngle = state.puzzle.gateOpenProgress * (Math.PI * 0.48);
+        ctx.save();
+        ctx.translate(fenceX, 212);
+        ctx.rotate(-openAngle);
+
+        ctx.fillStyle = '#b47c47';
+        ctx.strokeStyle = '#5f3d21';
+        ctx.lineWidth = 2;
+        // Gate vertical slats & crossbars
+        ctx.beginPath();
+        ctx.roundRect(-5, 0, 10, 128, 3);
+        ctx.fill();
+        ctx.stroke();
+
+        // Glowing golden lock emblem when closed
+        if (!state.puzzle.solved) {
+          ctx.fillStyle = '#e7b044';
+          ctx.beginPath();
+          ctx.arc(0, 64, 9, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        // Friendly east arrow shimmer once gate is open
+        if (state.puzzle.solved) {
+          const bob = Math.sin(state.time * 4) * 5;
+          ctx.fillStyle = 'rgba(255, 245, 200, 0.9)';
+          ctx.font = '700 22px Fredoka, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('➔', 928 + bob, 282);
+        }
+
+        ctx.restore();
+      }
+
+      function drawBarn() {
+        const x = barn.x;
+        const y = barn.y;
+        drawShadow(x + 6, y + 36, 94, 24, 0.24);
+
+        ctx.save();
+        ctx.translate(x, y);
+
+        // Red timber barn body
+        ctx.fillStyle = '#b94135';
+        ctx.strokeStyle = '#6d231b';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.roundRect(-78, -52, 156, 86, 6);
+        ctx.fill();
+        ctx.stroke();
+
+        // White trim & double barn doors
+        ctx.fillStyle = '#8f2f25';
+        ctx.strokeStyle = '#f9f2e1';
+        ctx.lineWidth = 3;
+        ctx.fillRect(-34, -14, 68, 48);
+        ctx.strokeRect(-34, -14, 68, 48);
+        ctx.beginPath();
+        ctx.moveTo(0, -14);
+        ctx.lineTo(0, 34);
+        ctx.moveTo(-34, -14);
+        ctx.lineTo(0, 34);
+        ctx.moveTo(34, -14);
+        ctx.lineTo(0, 34);
+        ctx.stroke();
+
+        // Gambrel roof
+        ctx.fillStyle = '#5c4132';
+        ctx.strokeStyle = '#3d2a20';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(-88, -48);
+        ctx.lineTo(-64, -84);
+        ctx.lineTo(0, -102);
+        ctx.lineTo(64, -84);
+        ctx.lineTo(88, -48);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Loft window
+        ctx.fillStyle = '#2d2018';
+        ctx.strokeStyle = '#f9f2e1';
+        ctx.lineWidth = 2.5;
+        ctx.fillRect(-13, -72, 26, 20);
+        ctx.strokeRect(-13, -72, 26, 20);
+
+        ctx.restore();
+      }
+
+      function drawFarmhouse() {
+        const x = farmhouse.x;
+        const y = farmhouse.y;
+        drawShadow(x + 8, y + 46, 118, 28, 0.25);
+
+        ctx.save();
+        ctx.translate(x, y);
+
+        // Chimney
+        ctx.fillStyle = '#9c5140';
+        ctx.strokeStyle = '#5d2c22';
+        ctx.lineWidth = 2;
+        ctx.fillRect(48, -104, 24, 46);
+        ctx.strokeRect(48, -104, 24, 46);
+
+        // Cozy cream-and-red farmhouse walls
+        ctx.fillStyle = '#faf0d7';
+        ctx.strokeStyle = '#8b6a4b';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.roundRect(-98, -56, 196, 98, 6);
+        ctx.fill();
+        ctx.stroke();
+
+        // Wooden porch deck
+        ctx.fillStyle = '#b48251';
+        ctx.strokeStyle = '#6c4829';
+        ctx.beginPath();
+        ctx.roundRect(-54, 34, 108, 22, 4);
+        ctx.fill();
+        ctx.stroke();
+
+        // Warm front door
+        ctx.fillStyle = '#7e4829';
+        ctx.strokeStyle = '#4e2a16';
+        ctx.beginPath();
+        ctx.roundRect(-18, -14, 36, 52, 5);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#f2c357';
+        ctx.beginPath();
+        ctx.arc(10, 12, 3, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Glowing sunlit windows
+        const drawWindow = (wx, wy) => {
+          ctx.fillStyle = '#ffe58c';
+          ctx.strokeStyle = '#7e4829';
+          ctx.lineWidth = 2.5;
+          ctx.fillRect(wx, wy, 32, 28);
+          ctx.strokeRect(wx, wy, 32, 28);
+          ctx.beginPath();
+          ctx.moveTo(wx + 16, wy);
+          ctx.lineTo(wx + 16, wy + 28);
+          ctx.moveTo(wx, wy + 14);
+          ctx.lineTo(wx + 32, wy + 14);
+          ctx.stroke();
+        };
+        drawWindow(-74, -22);
+        drawWindow(42, -22);
+
+        // Pitched terracotta red roof
+        ctx.fillStyle = '#c8503c';
+        ctx.strokeStyle = '#73291e';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(-112, -52);
+        ctx.lineTo(0, -114);
+        ctx.lineTo(112, -52);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.restore();
+      }
+
+      // Unified single-transform character renderer for Maya
+      function drawGirl() {
+        const bob = girl.moving ? Math.abs(Math.sin(girl.walkCycle)) * 3.5 : Math.sin(state.time * 2.5) * 0.8;
+        const legSwing = girl.moving ? Math.sin(girl.walkCycle) * 5 : 0;
+
+        drawShadow(girl.x, girl.y + 4, 14, 6.5, 0.28);
+
+        ctx.save();
+        ctx.translate(girl.x, girl.y - bob);
+        ctx.scale(girl.facing, 1);
+
+        // Boots
+        ctx.fillStyle = '#5c3b24';
+        ctx.beginPath();
+        ctx.ellipse(-4 + legSwing * 0.5, 2, 4, 3, 0, 0, Math.PI * 2);
+        ctx.ellipse(4 - legSwing * 0.5, 2, 4, 3, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Cozy forest-blue tunic dress
+        ctx.fillStyle = '#4778a8';
+        ctx.strokeStyle = '#2a4a6b';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(-10, -2);
+        ctx.lineTo(-7, -20);
+        ctx.lineTo(7, -20);
+        ctx.lineTo(10, -2);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Warm red scarf
+        ctx.fillStyle = '#d95345';
+        ctx.beginPath();
+        ctx.roundRect(-8, -22, 16, 6, 3);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(-6, -18);
+        ctx.lineTo(-12, -10 + bob * 0.4);
+        ctx.lineTo(-6, -11);
+        ctx.closePath();
+        ctx.fill();
+
+        // Head
+        ctx.fillStyle = '#f8d4b4';
+        ctx.strokeStyle = '#a87c5d';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.arc(0, -29, 10, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Chestnut hair & ponytail
+        ctx.fillStyle = '#6b3e26';
+        ctx.beginPath();
+        ctx.arc(-1, -32, 10.2, Math.PI * 0.9, Math.PI * 2.15);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.ellipse(-10, -28 + bob * 0.3, 4.5, 6.5, 0.35, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Eye & rosy cheek
+        ctx.fillStyle = '#2d2018';
+        ctx.beginPath();
+        ctx.arc(4, -29, 1.6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = 'rgba(235, 118, 110, 0.55)';
+        ctx.beginPath();
+        ctx.arc(5.5, -26, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+      }
+
+      // Unified single-transform character renderer for Clover (strictly one horse per frame)
+      function drawHorse() {
+        const hop = horse.hopTimer > 0 ? Math.sin((horse.hopTimer / 0.45) * Math.PI) * 14 : 0;
+        const bob = horse.moving ? Math.abs(Math.sin(horse.trotCycle)) * 3.2 : Math.sin(horse.grazePhase) * 0.8;
+        const legA = horse.moving ? Math.sin(horse.trotCycle) * 7 : 0;
+        const legB = horse.moving ? Math.sin(horse.trotCycle + Math.PI) * 7 : 0;
+        const tailSwish = Math.sin(state.time * 4.2) * 3;
+
+        drawShadow(horse.x, horse.y + 5, 25, 10, 0.26);
+
+        ctx.save();
+        ctx.translate(horse.x, horse.y - bob - hop);
+        ctx.scale(horse.facing, 1);
+
+        // Far legs
+        ctx.strokeStyle = '#6e4226';
+        ctx.lineWidth = 4.5;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-11, -12);
+        ctx.lineTo(-12 + legB * 0.6, 3);
+        ctx.moveTo(10, -12);
+        ctx.lineTo(11 + legA * 0.6, 3);
+        ctx.stroke();
+
+        // Flowing dark chestnut tail
+        ctx.strokeStyle = '#472816';
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.moveTo(-19, -20);
+        ctx.quadraticCurveTo(-29, -15 + tailSwish * 0.5, -26 + tailSwish, -4);
+        ctx.stroke();
+
+        // Warm chestnut body
+        ctx.fillStyle = '#9c5b34';
+        ctx.strokeStyle = '#5c331b';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.ellipse(0, -18, 21, 12.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Cozy woven saddle blanket
+        ctx.fillStyle = '#d95d4c';
+        ctx.beginPath();
+        ctx.roundRect(-8, -28, 15, 13, 4);
+        ctx.fill();
+        ctx.fillStyle = '#f6d57a';
+        ctx.fillRect(-8, -19, 15, 2.5);
+
+        // Near legs
+        ctx.strokeStyle = '#8b4e2b';
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.moveTo(-13, -12);
+        ctx.lineTo(-14 + legA * 0.7, 4);
+        ctx.moveTo(12, -12);
+        ctx.lineTo(13 + legB * 0.7, 4);
+        ctx.stroke();
+
+        // Neck & head
+        ctx.fillStyle = '#9c5b34';
+        ctx.strokeStyle = '#5c331b';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(10, -23);
+        ctx.lineTo(18, -39);
+        ctx.lineTo(25, -36);
+        ctx.lineTo(19, -18);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Mane
+        ctx.strokeStyle = '#472816';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(15, -38);
+        ctx.lineTo(8, -25);
+        ctx.stroke();
+
+        // Snout & head
+        ctx.fillStyle = '#a8643a';
+        ctx.beginPath();
+        ctx.ellipse(23, -36, 9.5, 6.2, 0.25, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Soft white muzzle blaze
+        ctx.fillStyle = '#f8ebd2';
+        ctx.beginPath();
+        ctx.ellipse(30, -34, 3.2, 3.6, 0.2, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Perky ear
+        ctx.fillStyle = '#8a4c28';
+        ctx.beginPath();
+        ctx.moveTo(17, -41);
+        ctx.lineTo(19, -48);
+        ctx.lineTo(22, -41);
+        ctx.closePath();
+        ctx.fill();
+
+        // Gentle eye
+        ctx.fillStyle = '#241710';
+        ctx.beginPath();
+        ctx.arc(23, -37.5, 1.7, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+      }
+
+      function drawPromptBubble(item) {
+        const bob = Math.sin(state.time * 4.5) * 3;
+        const bx = item.x;
+        const by = item.y - 62 + bob;
+
+        ctx.save();
+        ctx.font = '600 13px Fredoka, sans-serif';
+        const text = item.label;
+        const tw = ctx.measureText(text).width;
+        const pw = tw + 22;
+        const ph = 26;
+
+        ctx.fillStyle = 'rgba(251, 244, 226, 0.96)';
+        ctx.strokeStyle = '#c4965b';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(bx - pw / 2, by - ph / 2, pw, ph, 999);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#4c321d';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(text, bx, by + 0.5);
+        ctx.restore();
+      }
+
+      // Main Y-depth-sorted render pass
+      function render() {
+        // Clear the entire canvas cleanly once per frame
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        const scaleX = canvas.width / WORLD_W;
+        const scaleY = canvas.height / WORLD_H;
+
+        ctx.save();
+        ctx.scale(scaleX, scaleY);
+
+        // 1. Ground Layer
+        if (state.room === 0) {
+          drawWoodsGround();
+        } else {
+          drawFarmGround();
+        }
+
+        // Click-to-move ground ripple
+        if (state.clickRipple) {
+          const prog = state.clickRipple.t / 0.45;
+          ctx.save();
+          ctx.strokeStyle = `rgba(255, 248, 220, ${(1 - prog) * 0.85})`;
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.ellipse(state.clickRipple.x, state.clickRipple.y, 8 + prog * 18, 4 + prog * 9, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // 2. Build fresh Y-sorted drawables list per frame
+        const drawables = [];
+
+        if (state.room === 0) {
+          woodsTrees.forEach(t => {
+            drawables.push({ y: t.y, draw: () => drawTree(t.x, t.y, t.scale, t.type) });
+          });
+          drawables.push({
+            y: appleTree.y,
+            draw: () => drawTree(appleTree.x, appleTree.y, appleTree.scale, 'oak', state.applesOnTree)
+          });
+          woodsRocks.forEach(rk => {
+            drawables.push({ y: rk.y, draw: () => drawRock(rk) });
+          });
+          drawables.push({ y: signpost.y, draw: drawSignpost });
+          waystones.forEach(ws => {
+            drawables.push({ y: ws.y, draw: () => drawWaystone(ws) });
+          });
+          drawables.push({ y: 340, draw: drawWoodsGateAndFence });
+        } else {
+          farmTrees.forEach(t => {
+            drawables.push({ y: t.y, draw: () => drawTree(t.x, t.y, t.scale, t.type) });
+          });
+          drawables.push({ y: barn.y + 34, draw: drawBarn });
+          drawables.push({ y: farmhouse.y + 42, draw: drawFarmhouse });
+        }
+
+        // Characters (strictly one draw entry each per frame)
+        drawables.push({ y: girl.y, draw: drawGirl });
+        drawables.push({ y: horse.y, draw: drawHorse });
+
+        // Sort back-to-front by ground-contact Y
+        drawables.sort((a, b) => a.y - b.y);
+        for (let i = 0; i < drawables.length; i++) {
+          drawables[i].draw();
+        }
+
+        // 3. Chimney smoke (Home Farm)
+        if (state.room === 1) {
+          for (const p of state.smokePuffs) {
+            const alpha = (1 - p.life / p.maxLife) * 0.45;
+            ctx.fillStyle = `rgba(255, 252, 245, ${alpha})`;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        // 4. Warm sunlit shafts & floating motes
+        ctx.save();
+        const beamGrad = ctx.createLinearGradient(0, 0, WORLD_W * 0.6, WORLD_H);
+        beamGrad.addColorStop(0, 'rgba(255, 244, 195, 0.14)');
+        beamGrad.addColorStop(1, 'rgba(255, 244, 195, 0)');
+        ctx.fillStyle = beamGrad;
+        ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+
+        for (const m of state.motes) {
+          const alpha = 0.25 + Math.sin(state.time * 2 + m.phase) * 0.2;
+          ctx.fillStyle = `rgba(255, 248, 205, ${alpha})`;
+          ctx.beginPath();
+          ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+
+        // 5. Particles (Sparkles & Hearts)
+        for (const p of state.particles) {
+          const alpha = Math.max(0, 1 - p.life / p.maxLife);
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          ctx.fillStyle = p.color;
+          if (p.type === 'heart') {
+            ctx.font = `${Math.round(p.size + 4)}px sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.fillText('❤', p.x, p.y);
+          } else {
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+
+        // 6. Floating Interaction Prompt
+        if (!state.dialogueOpen && !victoryOverlay.classList.contains('open') && !state.transition.active) {
+          const nearest = getNearestInteractable();
+          if (nearest) {
+            drawPromptBubble(nearest);
+          }
+        }
+
+        // 7. Room Transition Fade Overlay
+        if (state.transition.active && state.transition.alpha > 0) {
+          ctx.fillStyle = `rgba(21, 32, 25, ${state.transition.alpha})`;
+          ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+        }
+
+        ctx.restore();
+      }
+
+      // =========================================================================
+      // 8. INPUT HANDLERS (Keyboard, Mouse, Touch)
+      // =========================================================================
+      window.addEventListener('keydown', (e) => {
+        sound.unlock();
+        const k = e.key.toLowerCase();
+        if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) {
+          e.preventDefault();
+        }
+        keys[k] = true;
+
+        if (k === 'escape' && state.dialogueOpen) {
+          closeDialogue();
+        } else if ((k === ' ' || k === 'e' || k === 'enter') && !victoryOverlay.classList.contains('open')) {
+          if (state.dialogueOpen) {
+            closeDialogue();
+          } else {
+            const nearest = getNearestInteractable();
+            if (nearest) handleInteract(nearest.id);
+          }
+        }
+      });
+
+      window.addEventListener('keyup', (e) => {
+        keys[e.key.toLowerCase()] = false;
+      });
+
+      canvas.addEventListener('pointerdown', (e) => {
+        sound.unlock();
+        if (victoryOverlay.classList.contains('open') || state.transition.active) return;
+
+        const rect = canvas.getBoundingClientRect();
+        const wx = ((e.clientX - rect.left) / rect.width) * WORLD_W;
+        const wy = ((e.clientY - rect.top) / rect.height) * WORLD_H;
+
+        // Check if user tapped/clicked an interactable object
+        const items = getInteractables();
+        let clickedObj = null;
+        for (const it of items) {
+          if (Math.hypot(wx - it.x, wy - it.y) <= it.hitR) {
+            clickedObj = it;
+            break;
+          }
+        }
+
+        if (clickedObj) {
+          const dist = Math.hypot(girl.x - clickedObj.x, girl.y - clickedObj.y);
+          if (dist <= clickedObj.reach) {
+            girl.target = null;
+            state.pendingInteractId = null;
+            handleInteract(clickedObj.id);
+          } else {
+            girl.target = { x: clickedObj.x, y: clickedObj.y + 18 };
+            state.pendingInteractId = clickedObj.id;
+            state.clickRipple = { x: clickedObj.x, y: clickedObj.y, t: 0 };
+          }
+        } else {
+          if (state.dialogueOpen) closeDialogue();
+          state.pendingInteractId = null;
+          girl.target = { x: wx, y: wy };
+          state.clickRipple = { x: wx, y: wy, t: 0 };
+        }
+      });
+
+      muteBtn.addEventListener('click', () => sound.toggleMute());
+      dialogueClose.addEventListener('click', closeDialogue);
+      btnPlayAgain.addEventListener('click', resetGame);
+      btnKeepExploring.addEventListener('click', () => {
+        victoryOverlay.classList.remove('open');
+      });
+
+      window.addEventListener('resize', resizeCanvas);
+
+      // =========================================================================
+      // 9. MAIN ANIMATION LOOP
+      // =========================================================================
+      let lastTime = 0;
+
+      function gameLoop(timestamp) {
+        if (!lastTime) lastTime = timestamp;
+        const dt = Math.min(0.05, (timestamp - lastTime) / 1000);
+        lastTime = timestamp;
+
+        update(dt);
+        render();
+        requestAnimationFrame(gameLoop);
+      }
+
+      window.onload = function () {
+        initMotes();
+        resizeCanvas();
+        updateRoomUI();
+        requestAnimationFrame(gameLoop);
+      };
+    })();
+  </script>
+</body>
+</html>
