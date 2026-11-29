@@ -151,28 +151,36 @@
       box-shadow: 0 4px 12px rgba(8, 12, 12, 0.32);
     }
 
-    .apple-pill {
-      pointer-events: none;
+    .inv-strip {
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      padding: 6px 13px;
+      flex-wrap: wrap;
+    }
+
+    .inv-pill {
+      pointer-events: none;
+      display: none;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 11px;
       background: rgba(244, 236, 220, 0.95);
-      color: #8f2a1f;
-      border: 2px solid #d4826e;
+      color: #3d2c1e;
+      border: 2px solid #b59264;
       border-radius: 999px;
       font-family: 'Fredoka', sans-serif;
       font-weight: 600;
-      font-size: clamp(0.78rem, 1.35vw, 0.92rem);
+      font-size: clamp(0.76rem, 1.25vw, 0.88rem);
       box-shadow: 0 5px 14px rgba(15, 12, 10, 0.28);
-      opacity: 0;
-      transform: translateY(-6px) scale(0.95);
-      transition: opacity 0.25s ease, transform 0.25s ease;
     }
 
-    .apple-pill.visible {
-      opacity: 1;
-      transform: translateY(0) scale(1);
+    .inv-pill.visible {
+      display: inline-flex;
+    }
+
+    .inv-pill.apple {
+      color: #8f2a1f;
+      border-color: #d4826e;
     }
 
     .hud-btn {
@@ -477,14 +485,16 @@
           <div class="hud-left">
             <div class="room-pill" id="room-pill">
               <span class="room-dot" id="room-dot"></span>
-              <span id="room-title">Kuiskaava korpi</span>
+              <span id="room-title">Usvainen suo</span>
             </div>
             <div class="objective-pill" id="objective-pill">
-              <span id="objective-text">Tutki portin vieressä olevaa tienviittaa</span>
+              <span id="objective-text">Seuraa polkua ja tutki loukkaantunutta vasaa</span>
             </div>
-            <div class="apple-pill" id="apple-pill">
-              <span>🍎</span>
-              <span>Punainen omena</span>
+            <div class="inv-strip">
+              <div class="inv-pill" id="pill-herbs"><span>🌿</span><span>Yrtit</span></div>
+              <div class="inv-pill" id="pill-stick"><span>🪵</span><span>Keppi</span></div>
+              <div class="inv-pill" id="pill-tie"><span>🎀</span><span>Nauha</span></div>
+              <div class="inv-pill apple" id="apple-pill"><span>🍎</span><span>Punainen omena</span></div>
             </div>
           </div>
           <button class="hud-btn" id="mute-btn" type="button" title="Äänet päälle / pois">
@@ -515,7 +525,7 @@
             <div class="victory-badge">🏡</div>
             <h2>Tervetuloa kotiin!</h2>
             <p id="victory-message">
-              Sinä ja Apila ratkaisitte Kuiskaavan korven arvoituksen ja pääsitte turvallisesti takaisin Kotitilalle lämpimän kaakaon ja tuoreen heinän ääreen.
+              Sinä ja Apila autoitte peuranvasaa, ylititte Usvaisen suon, ratkaisitte Kuiskaavan korven arvoituksen ja pääsitte turvallisesti takaisin Kotitilalle!
             </p>
             <div class="victory-actions">
               <button class="btn-primary" id="btn-play-again" type="button">Pelaa uudelleen</button>
@@ -536,7 +546,10 @@
   <script>
     /**
      * KOTIPOLKU — Pohjoinen metsäseikkailu
-     * Single-file HTML5 Canvas 3/4 top-down adventure with procedural art & Web Audio API sound.
+     * 3-room HTML5 Canvas 3/4 top-down adventure:
+     *   Room 0: Usvainen suo (Injured baby deer puzzle + mother deer swamp guide)
+     *   Room 1: Kuiskaava korpi (Stream, plank bridge, fox, apple tree & 3 waystones)
+     *   Room 2: Kotitila (Home farm finale)
      */
     (function () {
       'use strict';
@@ -556,7 +569,12 @@
       const roomTitleEl = document.getElementById('room-title');
       const roomDotEl = document.getElementById('room-dot');
       const objectiveTextEl = document.getElementById('objective-text');
+
+      const pillHerbsEl = document.getElementById('pill-herbs');
+      const pillStickEl = document.getElementById('pill-stick');
+      const pillTieEl = document.getElementById('pill-tie');
       const applePillEl = document.getElementById('apple-pill');
+
       const muteBtn = document.getElementById('mute-btn');
       const muteIcon = document.getElementById('mute-icon');
       const muteLabel = document.getElementById('mute-label');
@@ -670,6 +688,29 @@
             osc.stop(now + 0.7);
             overtone.stop(now + 0.4);
           } catch (e) {}
+        }
+
+        playHealMelody() {
+          if (this.muted || !this.ctx) return;
+          this.unlock();
+          const notes = [440.0, 554.37, 659.25, 880.0];
+          const now = this.ctx.currentTime;
+          notes.forEach((freq, idx) => {
+            try {
+              const t = now + idx * 0.11;
+              const osc = this.ctx.createOscillator();
+              const gain = this.ctx.createGain();
+              osc.type = 'sine';
+              osc.frequency.setValueAtTime(freq, t);
+              gain.gain.setValueAtTime(0.001, t);
+              gain.gain.linearRampToValueAtTime(0.14, t + 0.03);
+              gain.gain.exponentialRampToValueAtTime(0.0008, t + 0.85);
+              osc.connect(gain);
+              gain.connect(this.ctx.destination);
+              osc.start(t);
+              osc.stop(t + 0.9);
+            } catch (e) {}
+          });
         }
 
         playWoodThud() {
@@ -810,7 +851,7 @@
       const sound = new SoundEngine();
 
       // =========================================================================
-      // 3. GAME STATE, CAMERA, CHARACTERS & EXPANDED WORLD LAYOUTS (1600 x 900)
+      // 3. GAME STATE, CAMERA, CHARACTERS & 3-ROOM WORLD LAYOUTS (1600 x 900)
       // =========================================================================
       const PUZZLE_ORDER = ['leaf', 'mushroom', 'sun'];
       const keys = {};
@@ -821,9 +862,20 @@
       };
 
       const state = {
-        room: 0, // 0 = Kuiskaava korpi, 1 = Kotitila
+        room: 0, // 0 = Usvainen suo, 1 = Kuiskaava korpi, 2 = Kotitila
         time: 0,
-        transition: { active: false, phase: 'none', alpha: 0, targetRoom: 0, spawnX: 130, spawnY: 455 },
+        transition: { active: false, phase: 'none', alpha: 0, targetRoom: 0, spawnX: 132, spawnY: 455 },
+        // Room 0 (Usvainen suo) Baby Deer & Swamp Puzzle
+        swampPuzzle: {
+          fawnMet: false,
+          hasHerbs: false,
+          hasStick: false,
+          hasTie: false,
+          fawnHealed: false,
+          pathRevealed: false,
+          swampRevealX: 1050 // expands eastward as mother deer walks across the bog
+        },
+        // Room 1 (Kuiskaava korpi) Waystone Puzzle
         puzzle: {
           step: 0,
           solved: false,
@@ -878,7 +930,121 @@
         trail: []
       };
 
-      // Forest Fox ("Kettu") in Kuiskaava korpi
+      // =========================================================================
+      // ROOM 0: USVAINEN SUO (Injured Baby Deer, Healing Items, Mother Deer & Bog)
+      // =========================================================================
+      const swampTrackPoints = [
+        { x: -30, y: 460 },
+        { x: 180, y: 456 },
+        { x: 380, y: 472 },
+        { x: 590, y: 448 },
+        { x: 810, y: 466 },
+        { x: 1030, y: 455 }
+      ];
+
+      // Safe winding route across the eastern swamp that only Mother Deer knows
+      const swampSafeRoute = [
+        { x: 1065, y: 455 },
+        { x: 1155, y: 432 },
+        { x: 1245, y: 472 },
+        { x: 1335, y: 425 },
+        { x: 1430, y: 464 },
+        { x: 1520, y: 446 },
+        { x: 1625, y: 452 }
+      ];
+
+      // 3 Gatherable items in Room 0
+      const herbPatch = { x: 372, y: 248 };
+      const splintStick = { x: 445, y: 690 };
+      const ribbonStump = { x: 855, y: 262 };
+      const swampMarker = { x: 1055, y: 405 };
+
+      // Baby Deer ("Peuranvasa")
+      const fawn = {
+        x: 625,
+        y: 426,
+        facing: -1,
+        walkCycle: 0,
+        hopTimer: 0,
+        moving: false,
+        gone: false
+      };
+
+      // Mother Deer ("Emopeura")
+      const motherDeer = {
+        active: false,
+        gone: false,
+        x: 780,
+        y: 88,
+        facing: -1,
+        walkCycle: 0,
+        moving: false,
+        phase: 'hidden', // 'hidden' | 'approaching' | 'reunite' | 'leading' | 'waiting' | 'exiting'
+        timer: 0,
+        routeIdx: 0
+      };
+
+      const swampTrees = [
+        // Top border
+        { x: 75, y: 92, scale: 1.14, type: 'pine' },
+        { x: 220, y: 84, scale: 1.12, type: 'birch' },
+        { x: 390, y: 88, scale: 1.08, type: 'pine' },
+        { x: 560, y: 82, scale: 1.16, type: 'pine' },
+        { x: 715, y: 92, scale: 1.06, type: 'birch' },
+        { x: 915, y: 86, scale: 1.12, type: 'pine' },
+        { x: 1085, y: 96, scale: 0.96, type: 'pine' },
+        { x: 1295, y: 88, scale: 0.92, type: 'pine' },
+        { x: 1475, y: 102, scale: 0.96, type: 'pine' },
+        // Bottom border
+        { x: 88, y: 822, scale: 1.14, type: 'pine' },
+        { x: 255, y: 836, scale: 1.1, type: 'birch' },
+        { x: 440, y: 828, scale: 1.14, type: 'pine' },
+        { x: 645, y: 840, scale: 1.08, type: 'birch' },
+        { x: 845, y: 826, scale: 1.12, type: 'pine' },
+        { x: 1040, y: 825, scale: 1.02, type: 'pine' },
+        { x: 1270, y: 830, scale: 0.94, type: 'pine' },
+        { x: 1480, y: 818, scale: 0.98, type: 'pine' },
+        // Interior trees
+        { x: 175, y: 255, scale: 1.02, type: 'pine' },
+        { x: 290, y: 195, scale: 0.96, type: 'birch' },
+        { x: 525, y: 245, scale: 1.04, type: 'pine' },
+        { x: 215, y: 665, scale: 1.05, type: 'pine' },
+        { x: 650, y: 690, scale: 1.0, type: 'birch' },
+        { x: 885, y: 665, scale: 1.04, type: 'pine' },
+        { x: 965, y: 225, scale: 0.98, type: 'birch' }
+      ];
+
+      const swampRocks = [
+        { x: 245, y: 365, r: 21, moss: true },
+        { x: 274, y: 378, r: 13, moss: false },
+        { x: 430, y: 268, r: 19, moss: true },
+        { x: 345, y: 615, r: 22, moss: true },
+        { x: 530, y: 585, r: 17, moss: true },
+        { x: 755, y: 345, r: 20, moss: true },
+        { x: 775, y: 580, r: 23, moss: true },
+        { x: 805, y: 594, r: 13, moss: false },
+        { x: 970, y: 360, r: 18, moss: true },
+        { x: 985, y: 555, r: 19, moss: true }
+      ];
+
+      const swampCottonGrass = [
+        { x: 1120, y: 210 }, { x: 1185, y: 280 }, { x: 1290, y: 195 },
+        { x: 1390, y: 270 }, { x: 1495, y: 220 }, { x: 1135, y: 620 },
+        { x: 1235, y: 695 }, { x: 1345, y: 635 }, { x: 1445, y: 710 },
+        { x: 1525, y: 605 }, { x: 1190, y: 355 }, { x: 1390, y: 555 },
+        { x: 1265, y: 560 }, { x: 1460, y: 345 }
+      ];
+
+      const swampFlowers = [
+        { x: 190, y: 405, c: '#d8e3e8' }, { x: 315, y: 525, c: '#c48aa8' },
+        { x: 485, y: 340, c: '#9bbcd4' }, { x: 560, y: 515, c: '#d8e3e8' },
+        { x: 705, y: 395, c: '#d9c68a' }, { x: 895, y: 415, c: '#c48aa8' },
+        { x: 690, y: 630, c: '#9bbcd4' }, { x: 390, y: 745, c: '#d8e3e8' }
+      ];
+
+      // =========================================================================
+      // ROOM 1: KUISKAAVA KORPI (Stream, Bridge, Fox, Apple Tree & 3 Waystones)
+      // =========================================================================
       const foxWaypoints = [
         { x: 645, y: 565 },
         { x: 545, y: 315 },
@@ -902,7 +1068,6 @@
         moving: false
       };
 
-      // Stream centerline helper in Room 0 (meanders North -> South around x ≈ 930)
       function getStreamCenterX(y) {
         return 930 + Math.sin(y * 0.0075) * 44 + Math.cos(y * 0.015) * 14;
       }
@@ -914,7 +1079,6 @@
         h: 78
       };
 
-      // Broken old track control points for Room 0 (Kuiskaava korpi)
       const woodsTrackPoints = [
         { x: -30, y: 460 },
         { x: 160, y: 455 },
@@ -927,19 +1091,7 @@
         { x: 1630, y: 452 }
       ];
 
-      // Broken cart track control points for Room 1 (Kotitila)
-      const farmTrackPoints = [
-        { x: -30, y: 455 },
-        { x: 220, y: 458 },
-        { x: 480, y: 448 },
-        { x: 760, y: 468 },
-        { x: 1020, y: 445 },
-        { x: 1190, y: 416 }
-      ];
-
-      // Room 0 (Kuiskaava korpi) Props — Fennoskandian spruces & silver birches
       const woodsTrees = [
-        // Top canopy border
         { x: 72, y: 95, scale: 1.12, type: 'pine' },
         { x: 210, y: 84, scale: 1.16, type: 'birch' },
         { x: 370, y: 78, scale: 1.08, type: 'pine' },
@@ -950,7 +1102,6 @@
         { x: 1235, y: 82, scale: 1.1, type: 'birch' },
         { x: 1400, y: 96, scale: 1.15, type: 'pine' },
         { x: 1525, y: 120, scale: 1.08, type: 'pine' },
-        // Bottom canopy border
         { x: 86, y: 825, scale: 1.14, type: 'pine' },
         { x: 245, y: 842, scale: 1.06, type: 'birch' },
         { x: 420, y: 830, scale: 1.15, type: 'pine' },
@@ -960,7 +1111,6 @@
         { x: 1250, y: 840, scale: 1.08, type: 'birch' },
         { x: 1425, y: 820, scale: 1.14, type: 'pine' },
         { x: 1530, y: 760, scale: 1.08, type: 'pine' },
-        // Interior forest groves
         { x: 165, y: 245, scale: 1.02, type: 'pine' },
         { x: 320, y: 210, scale: 0.96, type: 'birch' },
         { x: 490, y: 235, scale: 1.05, type: 'pine' },
@@ -983,7 +1133,6 @@
         { id: 'waystone_sun', symbol: 'sun', label: 'Aurinkokivi', x: 1205, y: 305, color: '#f0bd52' }
       ];
 
-      // Expanded Fennoskandian granite boulders & mossy rock clusters
       const woodsRocks = [
         { x: 225, y: 345, r: 22, moss: true },
         { x: 252, y: 358, r: 13, moss: false },
@@ -993,12 +1142,10 @@
         { x: 618, y: 622, r: 19, moss: true },
         { x: 760, y: 590, r: 25, moss: true },
         { x: 790, y: 604, r: 15, moss: false },
-        // Stream bank boulders
         { x: getStreamCenterX(240) - 52, y: 240, r: 21, moss: true },
         { x: getStreamCenterX(310) + 54, y: 310, r: 18, moss: true },
         { x: getStreamCenterX(620) - 56, y: 620, r: 23, moss: true },
         { x: getStreamCenterX(680) + 50, y: 680, r: 19, moss: false },
-        // East side rocks
         { x: 1110, y: 378, r: 18, moss: true },
         { x: 1265, y: 565, r: 24, moss: true },
         { x: 1295, y: 576, r: 14, moss: false },
@@ -1016,7 +1163,18 @@
         { x: 745, y: 735, c: '#9bbcd4' }, { x: 1220, y: 640, c: '#d8e3e8' }
       ];
 
-      // Room 1 (Kotitila) Props — Expanded 1600 x 900 Farmyard
+      // =========================================================================
+      // ROOM 2: KOTITILA (Home Farm)
+      // =========================================================================
+      const farmTrackPoints = [
+        { x: -30, y: 455 },
+        { x: 220, y: 458 },
+        { x: 480, y: 448 },
+        { x: 760, y: 468 },
+        { x: 1020, y: 445 },
+        { x: 1190, y: 416 }
+      ];
+
       const farmTrees = [
         { x: 105, y: 125, scale: 1.12, type: 'birch' },
         { x: 265, y: 105, scale: 1.06, type: 'pine' },
@@ -1075,18 +1233,43 @@
 
       function updateRoomUI() {
         if (state.room === 0) {
+          roomTitleEl.textContent = 'Usvainen suo';
+          roomDotEl.style.background = '#5b8a82';
+        } else if (state.room === 1) {
           roomTitleEl.textContent = 'Kuiskaava korpi';
           roomDotEl.style.background = '#4b8a6b';
         } else {
           roomTitleEl.textContent = 'Kotitila';
           roomDotEl.style.background = '#e09d42';
         }
+
+        const sp = state.swampPuzzle;
+        pillHerbsEl.classList.toggle('visible', sp.hasHerbs && !sp.fawnHealed);
+        pillStickEl.classList.toggle('visible', sp.hasStick && !sp.fawnHealed);
+        pillTieEl.classList.toggle('visible', sp.hasTie && !sp.fawnHealed);
         applePillEl.classList.toggle('visible', state.hasApple);
+
         updateObjectiveUI();
       }
 
       function updateObjectiveUI() {
         if (state.room === 0) {
+          const sp = state.swampPuzzle;
+          if (sp.pathRevealed) {
+            objectiveTextEl.textContent = 'Seuraa emopeuran reittiä suon yli itään →';
+          } else if (sp.fawnHealed) {
+            objectiveTextEl.textContent = 'Emopeura saapuu näyttämään reitin suon yli...';
+          } else {
+            const count = (sp.hasHerbs ? 1 : 0) + (sp.hasStick ? 1 : 0) + (sp.hasTie ? 1 : 0);
+            if (count === 3) {
+              objectiveTextEl.textContent = 'Vie yrtit, keppi ja nauha peuranvasalle!';
+            } else if (sp.fawnMet || count > 0) {
+              objectiveTextEl.textContent = `Etsi vasalle: Yrtit, keppi ja nauha (${count} / 3)`;
+            } else {
+              objectiveTextEl.textContent = 'Seuraa polkua ja tutki loukkaantunutta vasaa';
+            }
+          }
+        } else if (state.room === 1) {
           if (state.puzzle.solved) {
             objectiveTextEl.textContent = 'Polun portti on auki! Suuntaa itään →';
           } else if (state.puzzle.step > 0) {
@@ -1094,7 +1277,7 @@
           } else if (state.puzzle.signRead) {
             objectiveTextEl.textContent = 'Sytytä kivet: Lehti → Sieni → Aurinko';
           } else {
-            objectiveTextEl.textContent = 'Ylita puro ja tutki portin tienviittaa';
+            objectiveTextEl.textContent = 'Ylitä puro ja tutki portin tienviittaa';
           }
         } else {
           if (state.victoryShown) {
@@ -1130,10 +1313,10 @@
 
         if (state.fedHorseCount > 0) {
           victoryMessage.textContent =
-            'Sinä ja Apila ratkaisitte Kuiskaavan korven arvoituksen (herkullisen omenan kera!) ja pääsitte turvallisesti takaisin Kotitilalle ennen pimeän tuloa.';
+            'Sinä ja Apila paransitte peuranvasan, ylititte Usvaisen suon, ratkaisitte Kuiskaavan korven arvoituksen (herkullisen omenan kera!) ja pääsitte turvallisesti Kotitilalle.';
         } else {
           victoryMessage.textContent =
-            'Sinä ja Apila ratkaisitte Kuiskaavan korven arvoituksen ja pääsitte turvallisesti takaisin Kotitilalle lämpimän kaakaon ja tuoreen heinän ääreen.';
+            'Sinä ja Apila paransitte peuranvasan, ylititte Usvaisen suon, ratkaisitte Kuiskaavan korven arvoituksen ja pääsitte turvallisesti takaisin Kotitilalle lämpimän kaakaon ääreen.';
         }
         victoryOverlay.classList.add('open');
       }
@@ -1144,6 +1327,15 @@
 
         state.room = 0;
         state.transition = { active: false, phase: 'none', alpha: 0, targetRoom: 0, spawnX: 132, spawnY: 455 };
+        state.swampPuzzle = {
+          fawnMet: false,
+          hasHerbs: false,
+          hasStick: false,
+          hasTie: false,
+          fawnHealed: false,
+          pathRevealed: false,
+          swampRevealX: 1050
+        };
         state.puzzle = { step: 0, solved: false, gateOpenProgress: 0, wrongShakeTimer: 0, signRead: false };
         state.hasApple = false;
         state.applesOnTree = 3;
@@ -1172,6 +1364,25 @@
         horse.isFollowing = false;
         horse.trail = [];
         horse.hopTimer = 0;
+
+        fawn.x = 625;
+        fawn.y = 426;
+        fawn.facing = -1;
+        fawn.walkCycle = 0;
+        fawn.hopTimer = 0;
+        fawn.moving = false;
+        fawn.gone = false;
+
+        motherDeer.active = false;
+        motherDeer.gone = false;
+        motherDeer.x = 780;
+        motherDeer.y = 88;
+        motherDeer.facing = -1;
+        motherDeer.walkCycle = 0;
+        motherDeer.moving = false;
+        motherDeer.phase = 'hidden';
+        motherDeer.timer = 0;
+        motherDeer.routeIdx = 0;
 
         fox.x = foxWaypoints[0].x;
         fox.y = foxWaypoints[0].y;
@@ -1213,13 +1424,30 @@
       function getRoomColliders(room) {
         const list = [];
         if (room === 0) {
+          swampTrees.forEach(t => list.push({ type: 'circle', x: t.x, y: t.y, r: 22 * t.scale }));
+          swampRocks.forEach(rk => list.push({ type: 'circle', x: rk.x, y: rk.y, r: rk.r }));
+          list.push({ type: 'circle', x: ribbonStump.x, y: ribbonStump.y, r: 17 });
+          list.push({ type: 'circle', x: swampMarker.x, y: swampMarker.y, r: 12 });
+
+          if (!fawn.gone && !state.swampPuzzle.fawnHealed) {
+            list.push({ type: 'circle', x: fawn.x, y: fawn.y, r: 18 });
+          }
+
+          // Deep swampy bog on the eastern side (x >= 1090)
+          if (!state.swampPuzzle.pathRevealed) {
+            list.push({ type: 'box', x: 1090, y: 0, w: 520, h: WORLD_H });
+          } else {
+            // Safe mossy route corridor is open between y = 372 and y = 532
+            list.push({ type: 'box', x: 1090, y: 0, w: 520, h: 372 });
+            list.push({ type: 'box', x: 1090, y: 532, w: 520, h: 380 });
+          }
+        } else if (room === 1) {
           woodsTrees.forEach(t => list.push({ type: 'circle', x: t.x, y: t.y, r: 22 * t.scale }));
           list.push({ type: 'circle', x: appleTree.x, y: appleTree.y, r: 22 });
           woodsRocks.forEach(rk => list.push({ type: 'circle', x: rk.x, y: rk.y, r: rk.r }));
           waystones.forEach(ws => list.push({ type: 'circle', x: ws.x, y: ws.y, r: 18 }));
           list.push({ type: 'circle', x: signpost.x, y: signpost.y, r: 12 });
 
-          // Stream water colliders north & south of the wooden plank bridge
           const bridgeTop = streamBridge.y - streamBridge.h * 0.5 + 8;
           const bridgeBot = streamBridge.y + streamBridge.h * 0.5 - 8;
           for (let sy = 30; sy < WORLD_H - 20; sy += 34) {
@@ -1227,7 +1455,6 @@
             list.push({ type: 'circle', x: getStreamCenterX(sy), y: sy, r: 30 });
           }
 
-          // East wooden fence & gate
           list.push({ type: 'box', x: 1506, y: 0, w: 36, h: 386 });
           list.push({ type: 'box', x: 1506, y: 520, w: 36, h: 390 });
 
@@ -1247,8 +1474,12 @@
       function resolveCollisions(entity, colliders) {
         const minY = 64;
         const maxY = WORLD_H - 42;
-        const canExitEast = state.room === 0 && state.puzzle.solved && entity.y > 386 && entity.y < 520;
-        const canExitWest = state.room === 1 && entity.y > 380 && entity.y < 530;
+        const canExitEast =
+          (state.room === 0 && state.swampPuzzle.pathRevealed && entity.y > 372 && entity.y < 532) ||
+          (state.room === 1 && state.puzzle.solved && entity.y > 386 && entity.y < 520);
+        const canExitWest =
+          (state.room === 1 && entity.y > 380 && entity.y < 530) ||
+          (state.room === 2 && entity.y > 380 && entity.y < 530);
 
         if (!canExitWest && entity.x < 34) entity.x = 34;
         if (!canExitEast && entity.x > WORLD_W - 34) entity.x = WORLD_W - 34;
@@ -1287,6 +1518,77 @@
       function getInteractables() {
         const items = [];
         if (state.room === 0) {
+          const sp = state.swampPuzzle;
+
+          if (!fawn.gone) {
+            const readyToHeal = sp.hasHerbs && sp.hasStick && sp.hasTie && !sp.fawnHealed;
+            items.push({
+              id: 'fawn',
+              label: sp.fawnHealed
+                ? 'Peuranvasa'
+                : readyToHeal
+                  ? 'Hoida vasan jalka'
+                  : 'Tutki peuranvasaa',
+              x: fawn.x,
+              y: fawn.y,
+              hitR: 38,
+              reach: 84
+            });
+          }
+
+          if (!sp.hasHerbs) {
+            items.push({
+              id: 'herbs',
+              label: 'Kerää yrttejä',
+              x: herbPatch.x,
+              y: herbPatch.y,
+              hitR: 34,
+              reach: 78
+            });
+          }
+
+          if (!sp.hasStick) {
+            items.push({
+              id: 'stick',
+              label: 'Poimi keppi',
+              x: splintStick.x,
+              y: splintStick.y,
+              hitR: 34,
+              reach: 78
+            });
+          }
+
+          if (!sp.hasTie) {
+            items.push({
+              id: 'tie',
+              label: 'Ota nauha',
+              x: ribbonStump.x,
+              y: ribbonStump.y,
+              hitR: 36,
+              reach: 80
+            });
+          }
+
+          items.push({
+            id: 'swamp_marker',
+            label: sp.pathRevealed ? 'Suon reitti' : 'Tutki suota',
+            x: swampMarker.x,
+            y: swampMarker.y,
+            hitR: 38,
+            reach: 84
+          });
+
+          if (motherDeer.active && !motherDeer.gone) {
+            items.push({
+              id: 'mother_deer',
+              label: 'Emopeura',
+              x: motherDeer.x,
+              y: motherDeer.y,
+              hitR: 40,
+              reach: 96
+            });
+          }
+        } else if (state.room === 1) {
           items.push({
             id: 'signpost',
             label: 'Lue tienviitta',
@@ -1370,6 +1672,141 @@
       }
 
       function handleInteract(id) {
+        // --- ROOM 0 INTERACTIONS ---
+        if (id === 'herbs') {
+          state.swampPuzzle.hasHerbs = true;
+          sound.playPop(true);
+          spawnParticles(herbPatch.x, herbPatch.y - 12, 12, 'sparkle', '#88e0a4');
+          updateRoomUI();
+          openDialogue(
+            'Parantavat yrtit',
+            'Keräsit tuoksuvia metsäyrttejä ja pehmeää rahkasammalta. Ne rauhoittavat kipeää jalkaa!',
+            false,
+            herbPatch
+          );
+          return;
+        }
+
+        if (id === 'stick') {
+          state.swampPuzzle.hasStick = true;
+          sound.playPop(true);
+          spawnParticles(splintStick.x, splintStick.y - 8, 10, 'sparkle', '#e8c488');
+          updateRoomUI();
+          openDialogue(
+            'Tukeva oksa',
+            'Löysit suoran ja sileän koivunoksan — se sopii täydellisesti lastaksi peuranvasan jalkaan.',
+            false,
+            splintStick
+          );
+          return;
+        }
+
+        if (id === 'tie') {
+          state.swampPuzzle.hasTie = true;
+          sound.playPop(true);
+          spawnParticles(ribbonStump.x, ribbonStump.y - 14, 10, 'sparkle', '#f2d9b6');
+          updateRoomUI();
+          openDialogue(
+            'Pellavanauha',
+            'Otit kannolle jääneen pehmeän pellavanauhan. Sillä saat sidottua oksan ja yrtit tukevasti paikalleen!',
+            false,
+            ribbonStump
+          );
+          return;
+        }
+
+        if (id === 'swamp_marker') {
+          sound.playPop(false);
+          if (state.swampPuzzle.pathRevealed) {
+            openDialogue(
+              'Suon reitti',
+              'Emopeuran jättämät kuivat mättäät kantavat hyvin. Seuraa niitä itään päästäksesi Kuiskaavaan korpeen!',
+              false,
+              swampMarker
+            );
+          } else {
+            openDialogue(
+              'Upottava suo',
+              'Edessä aukeaa tumma, upottava neva — sinne ei uskalla astua sokkona. Vain metsän oma emopeura tuntee turvallisen reitin suon yli.',
+              false,
+              swampMarker
+            );
+          }
+          return;
+        }
+
+        if (id === 'mother_deer') {
+          sound.playPop(true);
+          spawnParticles(motherDeer.x, motherDeer.y - 36, 8, 'heart', '#f7b2ad');
+          openDialogue(
+            'Emopeura',
+            'Emopeura kumartaa kiitollisena päätään. Se astuu kevyesti kuivalta mättäältä toiselle ja viittoilee teitä seuraamaan suon yli!',
+            false,
+            motherDeer
+          );
+          return;
+        }
+
+        if (id === 'fawn') {
+          const sp = state.swampPuzzle;
+          sp.fawnMet = true;
+
+          if (sp.fawnHealed) {
+            sound.playPop(true);
+            fawn.hopTimer = 0.35;
+            spawnParticles(fawn.x, fawn.y - 24, 6, 'heart', '#ff8599');
+            openDialogue(
+              'Peuranvasa',
+              'Vasan jalka on nyt hyvin lastoitettu ja se kulkee iloisesti emonsa perässä!',
+              false,
+              fawn
+            );
+            return;
+          }
+
+          if (sp.hasHerbs && sp.hasStick && sp.hasTie) {
+            sp.fawnHealed = true;
+            fawn.hopTimer = 0.55;
+            sound.playHealMelody();
+            spawnParticles(fawn.x, fawn.y - 20, 18, 'sparkle', '#a8f0b8');
+            spawnParticles(fawn.x, fawn.y - 26, 8, 'heart', '#ff7b93');
+
+            // Summon Mother Deer from the northern spruce grove
+            motherDeer.active = true;
+            motherDeer.gone = false;
+            motherDeer.x = 760;
+            motherDeer.y = 95;
+            motherDeer.phase = 'approaching';
+            motherDeer.timer = 0;
+            motherDeer.routeIdx = 0;
+
+            updateRoomUI();
+            openDialogue(
+              'Peuranvasa parani!',
+              'Asetat yrtit hellästi jalalle, tuet sen kepillä ja sidot nauhalla. Vasa nousee pystyyn! Samassa puiden välistä saapuu emopeura johdattamaan teidät turvallisesti suon yli.',
+              false,
+              fawn
+            );
+            return;
+          }
+
+          const missing = [];
+          if (!sp.hasHerbs) missing.push('parantavia yrttejä');
+          if (!sp.hasStick) missing.push('tukevan kepin');
+          if (!sp.hasTie) missing.push('nauhan sitomiseen');
+
+          sound.playPop(false);
+          updateRoomUI();
+          openDialogue(
+            'Loukkaantunut peuranvasa',
+            `Pieni peuranvasa makaa sammaleella etujalka loukkaantuneena. Auttaaksesi sen kuntoon tarvitset vielä: ${missing.join(', ')}.`,
+            false,
+            fawn
+          );
+          return;
+        }
+
+        // --- ROOM 1 INTERACTIONS ---
         if (id === 'signpost') {
           state.puzzle.signRead = true;
           sound.playPop(false);
@@ -1483,6 +1920,7 @@
           return;
         }
 
+        // --- SHARED & ROOM 2 INTERACTIONS ---
         if (id === 'horse') {
           if (state.hasApple) {
             state.hasApple = false;
@@ -1496,14 +1934,13 @@
             horse.hopTimer = 0.3;
             sound.playPop(true);
             spawnParticles(horse.x, horse.y - 36, 5, 'heart', '#ff8599');
-            openDialogue(
-              'Apila',
+            const msg =
               state.room === 0
-                ? 'Apila hörähtää hiljaa hämärässä metsässä, valmiina seuraamaan sinua puron yli kotipolulle.'
-                : 'Apila hörähtää iloisesti — se haistaa jo tuoreen heinän tallista!',
-              false,
-              horse
-            );
+                ? 'Apila katselee uteliaasti suon sumua ja nuuhkaisee olkapäätäsi. Se luottaa sinuun!'
+                : state.room === 1
+                  ? 'Apila hörähtää hiljaa hämärässä metsässä, valmiina seuraamaan sinua puron yli kotipolulle.'
+                  : 'Apila hörähtää iloisesti — se haistaa jo tuoreen heinän tallista!';
+            openDialogue('Apila', msg, false, horse);
           }
           return;
         }
@@ -1542,15 +1979,111 @@
       // =========================================================================
       // 6. UPDATE LOOP
       // =========================================================================
-      function updateFox(dt) {
+      function updateDeerSequence(dt) {
         if (state.room !== 0) return;
+
+        if (fawn.hopTimer > 0) fawn.hopTimer = Math.max(0, fawn.hopTimer - dt);
+        if (!motherDeer.active || motherDeer.gone) return;
+
+        const moveTowards = (ent, tx, ty, speed) => {
+          const dx = tx - ent.x;
+          const dy = ty - ent.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist > 6) {
+            const step = Math.min(dist, speed * dt);
+            ent.x += (dx / dist) * step;
+            ent.y += (dy / dist) * step;
+            ent.moving = true;
+            ent.walkCycle += dt * 8.5;
+            if (Math.abs(dx) > 4) ent.facing = dx > 0 ? 1 : -1;
+            return false;
+          }
+          ent.moving = false;
+          return true;
+        };
+
+        if (motherDeer.phase === 'approaching') {
+          const arrived = moveTowards(motherDeer, fawn.x + 56, fawn.y - 6, 132);
+          if (arrived) {
+            motherDeer.facing = -1;
+            fawn.facing = 1;
+            motherDeer.phase = 'reunite';
+            motherDeer.timer = 1.25;
+            spawnParticles((motherDeer.x + fawn.x) * 0.5, fawn.y - 30, 8, 'heart', '#ff99aa');
+            sound.playPop(true);
+          }
+        } else if (motherDeer.phase === 'reunite') {
+          motherDeer.timer -= dt;
+          if (motherDeer.timer <= 0) {
+            motherDeer.phase = 'leading';
+            motherDeer.routeIdx = 0;
+            state.swampPuzzle.pathRevealed = true;
+            sound.playGateOpen();
+            updateObjectiveUI();
+          }
+        } else if (motherDeer.phase === 'leading') {
+          const targetPt = swampSafeRoute[motherDeer.routeIdx];
+          const arrived = moveTowards(motherDeer, targetPt.x, targetPt.y, 128);
+
+          // Progressively reveal safe mossy hummocks behind Mother Deer
+          if (motherDeer.x > state.swampPuzzle.swampRevealX) {
+            state.swampPuzzle.swampRevealX = motherDeer.x;
+          }
+
+          if (Math.random() < dt * 7 && motherDeer.x > 1030) {
+            spawnParticles(motherDeer.x, motherDeer.y, 1, 'sparkle', '#d8f2c2');
+          }
+
+          // Fawn happily trots right behind its mother
+          const followDist = Math.hypot(motherDeer.x - fawn.x, motherDeer.y - fawn.y);
+          if (followDist > 52) {
+            moveTowards(fawn, motherDeer.x - 40, motherDeer.y + 8, 124);
+          } else {
+            fawn.moving = false;
+          }
+
+          if (arrived) {
+            motherDeer.routeIdx += 1;
+            // Pause briefly near the east edge so the player sees her waiting
+            if (motherDeer.routeIdx === swampSafeRoute.length - 1) {
+              motherDeer.phase = 'waiting';
+              motherDeer.facing = -1;
+              motherDeer.moving = false;
+              state.swampPuzzle.swampRevealX = WORLD_W + 40;
+            }
+          }
+        } else if (motherDeer.phase === 'waiting') {
+          // Let fawn catch up beside her
+          if (Math.hypot(motherDeer.x - 42 - fawn.x, motherDeer.y + 10 - fawn.y) > 10) {
+            moveTowards(fawn, motherDeer.x - 42, motherDeer.y + 10, 118);
+          } else {
+            fawn.moving = false;
+            fawn.facing = -1;
+          }
+
+          // When the player gets close on the swamp path, mother & fawn gracefully step into Room 1
+          if (girl.x > 1300) {
+            motherDeer.phase = 'exiting';
+          }
+        } else if (motherDeer.phase === 'exiting') {
+          const lastPt = swampSafeRoute[swampSafeRoute.length - 1];
+          const motherOut = moveTowards(motherDeer, lastPt.x + 50, lastPt.y, 138);
+          const fawnOut = moveTowards(fawn, lastPt.x + 25, lastPt.y + 6, 135);
+          if (motherOut && fawnOut) {
+            motherDeer.gone = true;
+            fawn.gone = true;
+          }
+        }
+      }
+
+      function updateFox(dt) {
+        if (state.room !== 1) return;
 
         if (fox.hopTimer > 0) fox.hopTimer = Math.max(0, fox.hopTimer - dt);
         if (fox.shyCooldown > 0) fox.shyCooldown = Math.max(0, fox.shyCooldown - dt);
 
         const distGirl = Math.hypot(girl.x - fox.x, girl.y - fox.y);
 
-        // If the girl gets very close (and isn't clicking to greet it), fox playfully bounds to another spot
         if (distGirl < 68 && state.pendingInteractId !== 'fox' && !fox.target && fox.shyCooldown <= 0) {
           fox.waypointIdx = (fox.waypointIdx + 1) % foxWaypoints.length;
           fox.target = { ...foxWaypoints[fox.waypointIdx] };
@@ -1611,13 +2144,14 @@
           if (tr.phase === 'out') {
             tr.alpha = Math.min(1, tr.alpha + dt * 2.8);
             if (tr.alpha >= 1) {
+              const prevRoom = state.room;
               state.room = tr.targetRoom;
               girl.x = tr.spawnX;
               girl.y = tr.spawnY;
-              girl.facing = tr.targetRoom === 1 ? 1 : -1;
+              girl.facing = tr.targetRoom > prevRoom ? 1 : -1;
               girl.flipCooldown = 0;
 
-              horse.x = tr.targetRoom === 1 ? tr.spawnX - 60 : tr.spawnX + 60;
+              horse.x = tr.targetRoom > prevRoom ? tr.spawnX - 60 : tr.spawnX + 60;
               horse.y = tr.spawnY + 6;
               horse.vx = 0;
               horse.vy = 0;
@@ -1625,6 +2159,13 @@
               horse.flipCooldown = 0;
               horse.isFollowing = false;
               horse.trail = [];
+
+              // If leaving Room 0 after healing, mark deer as safely moved on
+              if (prevRoom === 0 && state.swampPuzzle.pathRevealed) {
+                motherDeer.gone = true;
+                fawn.gone = true;
+                state.swampPuzzle.swampRevealX = WORLD_W + 40;
+              }
 
               state.smokePuffs = [];
               snapCameraToGirl();
@@ -1808,7 +2349,8 @@
         horse.x = Math.max(24, Math.min(WORLD_W - 24, horse.x));
         horse.y = Math.max(66, Math.min(WORLD_H - 36, horse.y));
 
-        // --- Forest Fox Update ---
+        // --- Wildlife Updates ---
+        updateDeerSequence(dt);
         updateFox(dt);
 
         // --- Smooth Camera Follow ---
@@ -1818,15 +2360,19 @@
         camera.x += (targetCamX - camera.x) * camLerp;
         camera.y += (targetCamY - camera.y) * camLerp;
 
-        // --- Room Edge Transitions ---
-        if (state.room === 0 && state.puzzle.solved && girl.x > WORLD_W - 26 && girl.y > 385 && girl.y < 525) {
+        // --- Room Edge Transitions (0 ↔ 1 ↔ 2) ---
+        if (state.room === 0 && state.swampPuzzle.pathRevealed && girl.x > WORLD_W - 26 && girl.y > 370 && girl.y < 535) {
           startRoomTransition(1, 95, 455);
         } else if (state.room === 1 && girl.x < 26 && girl.y > 380 && girl.y < 530) {
           startRoomTransition(0, WORLD_W - 115, 452);
+        } else if (state.room === 1 && state.puzzle.solved && girl.x > WORLD_W - 26 && girl.y > 385 && girl.y < 525) {
+          startRoomTransition(2, 95, 455);
+        } else if (state.room === 2 && girl.x < 26 && girl.y > 380 && girl.y < 530) {
+          startRoomTransition(1, WORLD_W - 115, 452);
         }
 
-        // --- Home Farm Porch Auto-Victory ---
-        if (state.room === 1 && !state.victoryShown) {
+        // --- Home Farm Porch Auto-Victory (Room 2) ---
+        if (state.room === 2 && !state.victoryShown) {
           const porchDist = Math.hypot(girl.x - farmhouse.x, girl.y - (farmhouse.y + 68));
           if (porchDist < 58) {
             triggerVictory();
@@ -1842,8 +2388,8 @@
           if (m.y > WORLD_H + 10) m.y = -10;
         }
 
-        // --- Chimney Smoke in Kotitila ---
-        if (state.room === 1) {
+        // --- Chimney Smoke in Kotitila (Room 2) ---
+        if (state.room === 2) {
           if (Math.random() < dt * 2.4) {
             state.smokePuffs.push({
               x: farmhouse.x + 62,
@@ -1886,9 +2432,7 @@
         ctx.restore();
       }
 
-      // Draws an old, weathered, broken two-rut woodland track with mossy center,
-      // gravel patches, broken planks/stones, and twilight puddles.
-      function drawBrokenTrack(points, isForest = true) {
+      function drawBrokenTrack(points, isForest = true, skipBridge = false) {
         ctx.save();
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
@@ -1905,13 +2449,11 @@
           ctx.lineTo(last.x, last.y + offsetY);
         };
 
-        // Soft worn earth bed
         ctx.strokeStyle = isForest ? 'rgba(72, 66, 52, 0.52)' : 'rgba(92, 84, 66, 0.58)';
         ctx.lineWidth = 84;
         traceOffset(0);
         ctx.stroke();
 
-        // Upper & lower broken wheel ruts (dashed/weathered segments)
         ctx.strokeStyle = isForest ? '#52493a' : '#695d49';
         ctx.lineWidth = 22;
         ctx.setLineDash(isForest ? [64, 18, 42, 24, 88, 16] : [96, 14, 72, 12]);
@@ -1922,7 +2464,6 @@
         traceOffset(21);
         ctx.stroke();
 
-        // Lighter compacted gravel inside the ruts
         ctx.strokeStyle = isForest ? '#756c59' : '#8c8067';
         ctx.lineWidth = 11;
         ctx.setLineDash(isForest ? [40, 28, 30, 34] : [65, 22, 50, 18]);
@@ -1932,7 +2473,6 @@
         ctx.stroke();
         ctx.setLineDash([]);
 
-        // Overgrown mossy tufts down the center ridge of the old track
         for (let i = 0; i < points.length - 1; i++) {
           const p0 = points[i];
           const p1 = points[i + 1];
@@ -1941,8 +2481,7 @@
             const t = (s + 0.5) / steps;
             const tx = p0.x + (p1.x - p0.x) * t;
             const ty = p0.y + (p1.y - p0.y) * t;
-            // Skip right on the wooden bridge
-            if (isForest && Math.abs(tx - streamBridge.x) < 62) continue;
+            if (skipBridge && Math.abs(tx - streamBridge.x) < 62) continue;
 
             const hash = Math.sin(tx * 0.043 + ty * 0.029);
             if (hash > -0.25) {
@@ -1952,7 +2491,6 @@
               ctx.fill();
             }
 
-            // Occasional sunken cobblestone or broken root / gravel cluster
             if (hash < -0.35) {
               ctx.fillStyle = 'rgba(135, 140, 132, 0.45)';
               ctx.beginPath();
@@ -1963,30 +2501,549 @@
           }
         }
 
-        // Rainwater puddles in the old forest ruts reflecting the dusk sky
-        if (isForest) {
-          const puddles = [
-            { x: 265, y: 462, rx: 22, ry: 7 },
-            { x: 620, y: 448, rx: 26, ry: 8 },
-            { x: 1185, y: 472, rx: 24, ry: 7 }
-          ];
-          for (const pd of puddles) {
-            ctx.fillStyle = 'rgba(44, 76, 92, 0.52)';
-            ctx.beginPath();
-            ctx.ellipse(pd.x, pd.y, pd.rx, pd.ry, 0.06, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.strokeStyle = 'rgba(165, 205, 218, 0.28)';
-            ctx.lineWidth = 1.4;
-            ctx.beginPath();
-            ctx.ellipse(pd.x - 3, pd.y - 1, pd.rx * 0.62, pd.ry * 0.45, 0.06, 0, Math.PI * 2);
-            ctx.stroke();
+        ctx.restore();
+      }
+
+      // --- ROOM 0: USVAINEN SUO GROUND & SWAMP ---
+      function drawSwampGround() {
+        const grad = ctx.createLinearGradient(0, 0, WORLD_W, WORLD_H);
+        grad.addColorStop(0, '#1f3328');
+        grad.addColorStop(0.6, '#233b2f');
+        grad.addColorStop(1, '#162824');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+
+        // Damp mossy patches in the western woods
+        ctx.fillStyle = 'rgba(84, 118, 86, 0.2)';
+        const patches = [
+          [260, 240, 130, 58], [610, 430, 145, 72], [440, 670, 140, 60], [840, 280, 125, 56]
+        ];
+        for (const [px, py, rx, ry] of patches) {
+          ctx.beginPath();
+          ctx.ellipse(px, py, rx, ry, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Old broken woodland track ending at the bog edge
+        drawBrokenTrack(swampTrackPoints, true, false);
+
+        // Eastern Swampy Bog (x >= 1065)
+        ctx.save();
+        const bogGrad = ctx.createLinearGradient(1045, 0, WORLD_W, 0);
+        bogGrad.addColorStop(0, 'rgba(22, 42, 38, 0)');
+        bogGrad.addColorStop(0.12, 'rgba(22, 44, 42, 0.92)');
+        bogGrad.addColorStop(1, 'rgba(16, 36, 38, 0.98)');
+        ctx.fillStyle = bogGrad;
+        ctx.fillRect(1045, 0, WORLD_W - 1045, WORLD_H);
+
+        // Dark peat water pools across the swamp
+        const bogPools = [
+          [1160, 180, 78, 42], [1345, 165, 92, 46], [1510, 260, 80, 44],
+          [1155, 340, 68, 34], [1395, 325, 76, 36],
+          [1190, 565, 86, 44], [1410, 585, 94, 48],
+          [1140, 725, 82, 44], [1365, 745, 96, 48], [1535, 695, 72, 42]
+        ];
+        for (const [bx, by, rx, ry] of bogPools) {
+          ctx.fillStyle = '#142c33';
+          ctx.beginPath();
+          ctx.ellipse(bx, by, rx, ry, 0.08, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(130, 178, 184, 0.22)';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.ellipse(bx - 4, by - 2, rx * 0.68, ry * 0.55, 0.08, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        // Central swamp water before Mother Deer reveals the dry hummocks
+        ctx.fillStyle = 'rgba(20, 44, 50, 0.78)';
+        ctx.beginPath();
+        ctx.ellipse(1340, 455, 245, 96, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Subtle animated bog ripples
+        ctx.strokeStyle = 'rgba(148, 198, 202, 0.24)';
+        ctx.lineWidth = 1.5;
+        for (let i = 0; i < 6; i++) {
+          const rx = 1165 + i * 74;
+          const ry = 430 + Math.sin(i * 1.9) * 42;
+          const rPhase = ((state.time * 0.8 + i * 0.4) % 1);
+          ctx.globalAlpha = (1 - rPhase) * 0.4;
+          ctx.beginPath();
+          ctx.ellipse(rx, ry, 6 + rPhase * 16, 3 + rPhase * 8, 0, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+
+        // Revealed Safe Mossy Hummocks & Glowing Hoofprint Trail (only after Mother Deer leads!)
+        if (state.swampPuzzle.pathRevealed) {
+          for (let i = 0; i < swampSafeRoute.length - 1; i++) {
+            const p0 = swampSafeRoute[i];
+            const p1 = swampSafeRoute[i + 1];
+            const steps = 3;
+            for (let s = 0; s < steps; s++) {
+              const t = s / steps;
+              const hx = p0.x + (p1.x - p0.x) * t;
+              const hy = p0.y + (p1.y - p0.y) * t;
+              if (hx > state.swampPuzzle.swampRevealX + 20) continue;
+
+              // Dry solid mossy tussock island
+              ctx.fillStyle = '#3c5e42';
+              ctx.strokeStyle = '#243b2a';
+              ctx.lineWidth = 2;
+              ctx.beginPath();
+              ctx.ellipse(hx, hy, 34, 20, 0.08 * Math.sin(i + s), 0, Math.PI * 2);
+              ctx.fill();
+              ctx.stroke();
+
+              // Lighter dry lichen top + soft guiding sparkle
+              ctx.fillStyle = '#6f8f66';
+              ctx.beginPath();
+              ctx.ellipse(hx - 2, hy - 3, 22, 11, 0, 0, Math.PI * 2);
+              ctx.fill();
+
+              const glow = 0.45 + Math.sin(state.time * 3.5 + hx * 0.02) * 0.3;
+              ctx.fillStyle = `rgba(235, 248, 205, ${glow})`;
+              ctx.beginPath();
+              ctx.arc(hx, hy - 2, 3.2, 0, Math.PI * 2);
+              ctx.fill();
+            }
           }
+
+          // East exit arrow once path is open
+          const bob = Math.sin(state.time * 4) * 5;
+          ctx.fillStyle = 'rgba(235, 248, 205, 0.92)';
+          ctx.font = '700 22px Fredoka, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('➔', 1562 + bob, 458);
+        }
+
+        // Nordic cotton grass (tupasvilla) tufts across the bog
+        for (const cg of swampCottonGrass) {
+          const sway = Math.sin(state.time * 2.2 + cg.x * 0.05) * 2;
+          ctx.strokeStyle = '#47694b';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(cg.x, cg.y);
+          ctx.lineTo(cg.x - 4 + sway, cg.y - 14);
+          ctx.moveTo(cg.x + 2, cg.y);
+          ctx.lineTo(cg.x + 5 + sway, cg.y - 16);
+          ctx.stroke();
+
+          ctx.fillStyle = '#edf2ed';
+          ctx.beginPath();
+          ctx.arc(cg.x - 4 + sway, cg.y - 15, 3.4, 0, Math.PI * 2);
+          ctx.arc(cg.x + 5 + sway, cg.y - 17, 3.6, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+
+        // Western wildflowers
+        for (const f of swampFlowers) {
+          ctx.fillStyle = '#1d3626';
+          ctx.beginPath();
+          ctx.arc(f.x, f.y + 3, 5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = f.c;
+          ctx.beginPath();
+          ctx.arc(f.x, f.y, 2.8, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // --- ROOM 0 COLLECTIBLES & CHARACTERS ---
+      function drawHerbPatch() {
+        if (state.swampPuzzle.hasHerbs) return;
+        const { x, y } = herbPatch;
+        const pulse = 0.55 + Math.sin(state.time * 3.5) * 0.25;
+
+        ctx.save();
+        ctx.translate(x, y);
+
+        const glow = ctx.createRadialGradient(0, -6, 3, 0, -6, 28);
+        glow.addColorStop(0, `rgba(130, 232, 165, ${pulse * 0.55})`);
+        glow.addColorStop(1, 'rgba(130, 232, 165, 0)');
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(0, -6, 28, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Lush green herb leaves
+        ctx.fillStyle = '#3f8c5a';
+        ctx.strokeStyle = '#1f4a2e';
+        ctx.lineWidth = 1.4;
+        const leaves = [[-10, -4, -0.5], [10, -4, 0.5], [0, -10, 0], [-6, -12, -0.25], [6, -12, 0.25]];
+        for (const [lx, ly, rot] of leaves) {
+          ctx.beginPath();
+          ctx.ellipse(lx, ly, 7, 3.5, rot, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+
+        // Tiny bright medicinal blossoms
+        ctx.fillStyle = '#e5f5d0';
+        ctx.beginPath();
+        ctx.arc(-6, -14, 2.8, 0, Math.PI * 2);
+        ctx.arc(5, -13, 2.6, 0, Math.PI * 2);
+        ctx.arc(0, -17, 3, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+      }
+
+      function drawSplintStick() {
+        if (state.swampPuzzle.hasStick) return;
+        const { x, y } = splintStick;
+        const pulse = 0.55 + Math.sin(state.time * 3.2 + 1) * 0.25;
+
+        ctx.save();
+        ctx.translate(x, y);
+
+        const glow = ctx.createRadialGradient(0, -2, 3, 0, -2, 28);
+        glow.addColorStop(0, `rgba(240, 208, 140, ${pulse * 0.5})`);
+        glow.addColorStop(1, 'rgba(240, 208, 140, 0)');
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(0, -2, 28, 0, Math.PI * 2);
+        ctx.fill();
+
+        drawShadow(0, 3, 20, 6, 0.3);
+
+        ctx.rotate(-0.22);
+        ctx.fillStyle = '#a87d4f';
+        ctx.strokeStyle = '#4a321b';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.roundRect(-20, -4, 40, 8, 4);
+        ctx.fill();
+        ctx.stroke();
+
+        // Small twig notch
+        ctx.beginPath();
+        ctx.moveTo(4, -3);
+        ctx.lineTo(10, -10);
+        ctx.stroke();
+
+        ctx.restore();
+      }
+
+      function drawRibbonStump() {
+        const { x, y } = ribbonStump;
+        drawShadow(x + 2, y + 5, 20, 10, 0.32);
+
+        ctx.save();
+        ctx.translate(x, y);
+
+        // Old mossy birch/spruce stump
+        ctx.fillStyle = '#5c412c';
+        ctx.strokeStyle = '#332216';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.roundRect(-15, -22, 30, 26, 5);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#9c7d5c';
+        ctx.beginPath();
+        ctx.ellipse(0, -22, 15, 7, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Linen ribbon draped on the stump until collected
+        if (!state.swampPuzzle.hasTie) {
+          const pulse = 0.55 + Math.sin(state.time * 3.6 + 2) * 0.25;
+          const glow = ctx.createRadialGradient(0, -18, 3, 0, -18, 28);
+          glow.addColorStop(0, `rgba(248, 224, 184, ${pulse * 0.58})`);
+          glow.addColorStop(1, 'rgba(248, 224, 184, 0)');
+          ctx.fillStyle = glow;
+          ctx.beginPath();
+          ctx.arc(0, -18, 28, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.strokeStyle = '#f2dec0';
+          ctx.lineWidth = 4.2;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(-10, -21);
+          ctx.quadraticCurveTo(0, -25, 11, -17);
+          ctx.quadraticCurveTo(15, -9, 10, -2);
+          ctx.stroke();
+
+          ctx.strokeStyle = '#c45c4b';
+          ctx.lineWidth = 1.4;
+          ctx.setLineDash([3, 3]);
+          ctx.stroke();
+          ctx.setLineDash([]);
         }
 
         ctx.restore();
       }
 
-      // Draws the meandering Fennoskandian woodland stream and old plank bridge
+      function drawSwampMarker() {
+        const { x, y } = swampMarker;
+        drawShadow(x + 2, y + 3, 12, 6, 0.26);
+        ctx.save();
+        ctx.translate(x, y);
+
+        // Tilted weathered wooden bog post
+        ctx.rotate(0.08);
+        ctx.fillStyle = '#573d28';
+        ctx.fillRect(-3.5, -36, 7, 38);
+        ctx.fillStyle = '#8c6947';
+        ctx.strokeStyle = '#3d2818';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.roundRect(-16, -34, 32, 14, 3);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.restore();
+      }
+
+      function drawBabyDeer() {
+        if (fawn.gone) return;
+        const healed = state.swampPuzzle.fawnHealed;
+        const hop = fawn.hopTimer > 0 ? Math.sin((fawn.hopTimer / 0.55) * Math.PI) * 12 : 0;
+        const bob = fawn.moving ? Math.abs(Math.sin(fawn.walkCycle)) * 3 : Math.sin(state.time * 2.5) * 0.6;
+        const legSwing = fawn.moving ? Math.sin(fawn.walkCycle) * 5.5 : 0;
+
+        drawShadow(fawn.x, fawn.y + 4, 18, 8, 0.3);
+
+        ctx.save();
+        ctx.translate(fawn.x, fawn.y - bob - hop);
+        ctx.scale(fawn.facing, 1);
+
+        if (!healed) {
+          // Lying curled on the moss with hurt front leg
+          ctx.fillStyle = '#b57b4a';
+          ctx.strokeStyle = '#5e3b1f';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.ellipse(0, -8, 15, 9, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          // Tucked injured front leg
+          ctx.strokeStyle = '#8f5d34';
+          ctx.lineWidth = 3.5;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(9, -6);
+          ctx.lineTo(17, -1);
+          ctx.stroke();
+
+          // Cute white fawn spots
+          ctx.fillStyle = '#f5e6cc';
+          ctx.beginPath();
+          ctx.arc(-5, -11, 2, 0, Math.PI * 2);
+          ctx.arc(1, -12, 1.8, 0, Math.PI * 2);
+          ctx.arc(-1, -8, 1.7, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Head & neck resting slightly low
+          ctx.fillStyle = '#b57b4a';
+          ctx.beginPath();
+          ctx.moveTo(8, -11);
+          ctx.lineTo(13, -22);
+          ctx.lineTo(18, -20);
+          ctx.lineTo(14, -8);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = '#bf8452';
+          ctx.beginPath();
+          ctx.ellipse(17, -21, 7.5, 5.2, 0.2, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          // Tall fawn ears
+          ctx.fillStyle = '#a86f40';
+          ctx.beginPath();
+          ctx.ellipse(12, -28, 3, 6, -0.3, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          // Gentle dark eye
+          ctx.fillStyle = '#241710';
+          ctx.beginPath();
+          ctx.arc(18, -22, 1.6, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          // Standing / trotting healed fawn with cute bandaged splint!
+          ctx.strokeStyle = '#784c28';
+          ctx.lineWidth = 3.2;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(-8, -12);
+          ctx.lineTo(-9 + legSwing * 0.6, 3);
+          ctx.moveTo(7, -12);
+          ctx.lineTo(8 - legSwing * 0.6, 3);
+          ctx.stroke();
+
+          // Cute little white splint wrap on front leg
+          ctx.strokeStyle = '#f5ead6';
+          ctx.lineWidth = 4.6;
+          ctx.beginPath();
+          ctx.moveTo(7.4 - legSwing * 0.25, -7);
+          ctx.lineTo(7.8 - legSwing * 0.45, -1);
+          ctx.stroke();
+
+          // Body
+          ctx.fillStyle = '#bf8350';
+          ctx.strokeStyle = '#5e3b1f';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.ellipse(0, -15, 13.5, 8, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          // White spots
+          ctx.fillStyle = '#f5e6cc';
+          ctx.beginPath();
+          ctx.arc(-5, -18, 2, 0, Math.PI * 2);
+          ctx.arc(1, -19, 1.8, 0, Math.PI * 2);
+          ctx.arc(-1, -15, 1.7, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Tail
+          ctx.fillStyle = '#f5e6cc';
+          ctx.beginPath();
+          ctx.ellipse(-14, -17, 3.5, 2.5, -0.4, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Neck & Head
+          ctx.fillStyle = '#bf8350';
+          ctx.beginPath();
+          ctx.moveTo(7, -18);
+          ctx.lineTo(12, -31);
+          ctx.lineTo(17, -29);
+          ctx.lineTo(13, -15);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = '#c98d59';
+          ctx.beginPath();
+          ctx.ellipse(16, -30, 7.5, 5.2, 0.15, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          // Ears
+          ctx.fillStyle = '#b07443';
+          ctx.beginPath();
+          ctx.ellipse(11, -37, 3, 6.2, -0.25, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = '#241710';
+          ctx.beginPath();
+          ctx.arc(17.5, -31, 1.6, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.restore();
+      }
+
+      function drawMotherDeer() {
+        if (!motherDeer.active || motherDeer.gone) return;
+
+        const bob = motherDeer.moving ? Math.abs(Math.sin(motherDeer.walkCycle)) * 3.5 : Math.sin(state.time * 2.2) * 0.8;
+        const legA = motherDeer.moving ? Math.sin(motherDeer.walkCycle) * 7.5 : 0;
+        const legB = motherDeer.moving ? Math.sin(motherDeer.walkCycle + Math.PI) * 7.5 : 0;
+
+        drawShadow(motherDeer.x, motherDeer.y + 5, 24, 10, 0.3);
+
+        ctx.save();
+        ctx.translate(motherDeer.x, motherDeer.y - bob);
+
+        // Soft guiding twilight aura around Mother Deer
+        const aura = ctx.createRadialGradient(0, -24, 6, 0, -24, 46);
+        aura.addColorStop(0, 'rgba(220, 245, 200, 0.25)');
+        aura.addColorStop(1, 'rgba(220, 245, 200, 0)');
+        ctx.fillStyle = aura;
+        ctx.beginPath();
+        ctx.arc(0, -24, 46, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.scale(motherDeer.facing, 1);
+
+        // Back legs
+        ctx.strokeStyle = '#6b472b';
+        ctx.lineWidth = 3.6;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-11, -16);
+        ctx.lineTo(-12 + legB * 0.6, 4);
+        ctx.moveTo(10, -16);
+        ctx.lineTo(11 + legA * 0.6, 4);
+        ctx.stroke();
+
+        // Slender russet-taupe body
+        ctx.fillStyle = '#9e6c44';
+        ctx.strokeStyle = '#54351d';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.ellipse(0, -21, 20, 11, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Cream belly & white tail
+        ctx.fillStyle = '#ebe0cc';
+        ctx.beginPath();
+        ctx.ellipse(1, -14, 13, 4.2, 0, 0, Math.PI * 2);
+        ctx.ellipse(-20, -23, 4.5, 3.2, -0.4, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Front legs
+        ctx.strokeStyle = '#855835';
+        ctx.lineWidth = 3.8;
+        ctx.beginPath();
+        ctx.moveTo(-13, -15);
+        ctx.lineTo(-14 + legA * 0.7, 5);
+        ctx.moveTo(12, -15);
+        ctx.lineTo(13 + legB * 0.7, 5);
+        ctx.stroke();
+
+        // Graceful tall neck
+        ctx.fillStyle = '#9e6c44';
+        ctx.strokeStyle = '#54351d';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(10, -24);
+        ctx.lineTo(17, -46);
+        ctx.lineTo(24, -44);
+        ctx.lineTo(18, -21);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Head
+        ctx.fillStyle = '#ab764b';
+        ctx.beginPath();
+        ctx.ellipse(23, -45, 9.5, 5.8, 0.18, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Tall attentive doe ears
+        ctx.fillStyle = '#8f5e38';
+        ctx.beginPath();
+        ctx.ellipse(16, -54, 3.5, 8.2, -0.32, 0, Math.PI * 2);
+        ctx.ellipse(20, -54, 3.2, 7.6, -0.1, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Nose & gentle eye
+        ctx.fillStyle = '#241710';
+        ctx.beginPath();
+        ctx.arc(31, -44, 2, 0, Math.PI * 2);
+        ctx.arc(24, -46.5, 1.7, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+      }
+
+      // --- ROOM 1: KUISKAAVA KORPI GROUND, STREAM & BRIDGE ---
       function drawForestStreamAndBridge() {
         ctx.save();
         ctx.lineCap = 'round';
@@ -2000,31 +3057,26 @@
           }
         };
 
-        // Damp mossy stream bank
         ctx.strokeStyle = '#1b2e26';
         ctx.lineWidth = 90;
         traceStream();
         ctx.stroke();
 
-        // Pebble / mud edge
         ctx.strokeStyle = '#3c4a46';
         ctx.lineWidth = 72;
         traceStream();
         ctx.stroke();
 
-        // Deep cold Nordic stream water
         ctx.strokeStyle = '#1e4252';
         ctx.lineWidth = 58;
         traceStream();
         ctx.stroke();
 
-        // Mid-current sheen
         ctx.strokeStyle = '#2d5c70';
         ctx.lineWidth = 34;
         traceStream();
         ctx.stroke();
 
-        // Animated flowing water ripples
         ctx.strokeStyle = 'rgba(176, 218, 232, 0.36)';
         ctx.lineWidth = 2.2;
         const flowOffset = (state.time * 48) % 64;
@@ -2038,7 +3090,6 @@
           ctx.stroke();
         }
 
-        // Small submerged river pebbles
         ctx.fillStyle = 'rgba(120, 146, 148, 0.45)';
         for (let y = 90; y < WORLD_H - 60; y += 130) {
           if (Math.abs(y - streamBridge.y) < 60) continue;
@@ -2049,22 +3100,18 @@
           ctx.fill();
         }
 
-        // Old weathered wooden plank bridge across the stream
         const bx = streamBridge.x;
         const by = streamBridge.y;
         const bw = streamBridge.w;
         const bh = streamBridge.h;
 
-        // Bridge shadow on the water
         ctx.fillStyle = 'rgba(8, 18, 22, 0.44)';
         ctx.fillRect(bx - bw / 2 + 4, by - bh / 2 + 10, bw - 8, bh);
 
-        // Supporting log beams
         ctx.fillStyle = '#47301e';
         ctx.fillRect(bx - bw / 2 - 4, by - bh / 2 + 8, bw + 8, 9);
         ctx.fillRect(bx - bw / 2 - 4, by + bh / 2 - 17, bw + 8, 9);
 
-        // Weathered wooden planks
         const plankCount = 9;
         const plankW = bw / plankCount;
         for (let i = 0; i < plankCount; i++) {
@@ -2079,7 +3126,6 @@
           ctx.stroke();
         }
 
-        // Low rustic wooden guardrails / posts on top and bottom edges of bridge
         ctx.fillStyle = '#5c3f26';
         ctx.fillRect(bx - bw / 2 + 4, by - bh / 2 - 4, bw - 8, 6);
         ctx.fillRect(bx - bw / 2 + 4, by + bh / 2 - 2, bw - 8, 6);
@@ -2101,7 +3147,6 @@
         ctx.fillStyle = grad;
         ctx.fillRect(0, 0, WORLD_W, WORLD_H);
 
-        // Soft mossy forest floor glades
         ctx.fillStyle = 'rgba(84, 118, 86, 0.22)';
         const patches = [
           [220, 260, 120, 56], [560, 390, 150, 72], [720, 240, 115, 54],
@@ -2113,13 +3158,28 @@
           ctx.fill();
         }
 
-        // Old broken forest track
-        drawBrokenTrack(woodsTrackPoints, true);
+        drawBrokenTrack(woodsTrackPoints, true, true);
 
-        // Winding stream & plank bridge
+        // Rainwater puddles in the forest ruts
+        const puddles = [
+          { x: 265, y: 462, rx: 22, ry: 7 },
+          { x: 620, y: 448, rx: 26, ry: 8 },
+          { x: 1185, y: 472, rx: 24, ry: 7 }
+        ];
+        for (const pd of puddles) {
+          ctx.fillStyle = 'rgba(44, 76, 92, 0.52)';
+          ctx.beginPath();
+          ctx.ellipse(pd.x, pd.y, pd.rx, pd.ry, 0.06, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(165, 205, 218, 0.28)';
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.ellipse(pd.x - 3, pd.y - 1, pd.rx * 0.62, pd.ry * 0.45, 0.06, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
         drawForestStreamAndBridge();
 
-        // Woodland wildflowers & lingonberry tufts
         for (const f of woodsFlowers) {
           ctx.fillStyle = '#1d3626';
           ctx.beginPath();
@@ -2132,6 +3192,7 @@
         }
       }
 
+      // --- ROOM 2: KOTITILA GROUND ---
       function drawFarmGround() {
         const grad = ctx.createLinearGradient(0, 0, WORLD_W, WORLD_H);
         grad.addColorStop(0, '#314b37');
@@ -2140,17 +3201,13 @@
         ctx.fillStyle = grad;
         ctx.fillRect(0, 0, WORLD_W, WORLD_H);
 
-        // Old cart track into the farmyard
-        drawBrokenTrack(farmTrackPoints, false);
-
-        // Branching rutted path up to the barn
+        drawBrokenTrack(farmTrackPoints, false, false);
         drawBrokenTrack([
           { x: 455, y: 452 },
           { x: 458, y: 380 },
           { x: barn.x, y: barn.y + 44 }
-        ], false);
+        ], false, false);
 
-        // Vegetable garden patch
         const gx = farmGarden.x - farmGarden.w / 2;
         const gy = farmGarden.y - farmGarden.h / 2;
         ctx.fillStyle = '#4f3624';
@@ -2188,6 +3245,7 @@
         }
       }
 
+      // --- SHARED PROPS & CHARACTERS ---
       function drawTree(x, y, scale, type, withApples = 0) {
         ctx.save();
         ctx.translate(x, y);
@@ -2326,7 +3384,6 @@
         ctx.translate(fox.x, fox.y - bob - hop);
         ctx.scale(fox.facing, 1);
 
-        // Bushy white-tipped tail
         ctx.fillStyle = '#d1602c';
         ctx.strokeStyle = '#732e10';
         ctx.lineWidth = 1.4;
@@ -2339,7 +3396,6 @@
         ctx.ellipse(-25, -14 + tailWag * 0.45, 5, 3.6, -0.35, 0, Math.PI * 2);
         ctx.fill();
 
-        // Dark paws / legs
         ctx.strokeStyle = '#33221a';
         ctx.lineWidth = 3.2;
         ctx.lineCap = 'round';
@@ -2350,7 +3406,6 @@
         ctx.lineTo(8 - legSwing * 0.6, 3);
         ctx.stroke();
 
-        // Sleek reddish-orange body
         ctx.fillStyle = '#d96730';
         ctx.strokeStyle = '#732e10';
         ctx.lineWidth = 1.5;
@@ -2359,20 +3414,17 @@
         ctx.fill();
         ctx.stroke();
 
-        // Cream chest fluff
         ctx.fillStyle = '#f5eee2';
         ctx.beginPath();
         ctx.ellipse(8, -10, 5.5, 4.8, 0.2, 0, Math.PI * 2);
         ctx.fill();
 
-        // Head
         ctx.fillStyle = '#e06e34';
         ctx.beginPath();
         ctx.ellipse(12, -19, 8.2, 6.4, 0.15, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
 
-        // Pointed ears with dark tips
         ctx.fillStyle = '#d96730';
         ctx.beginPath();
         ctx.moveTo(7, -23);
@@ -2390,7 +3442,6 @@
         ctx.closePath();
         ctx.fill();
 
-        // White cheek + dark nose + eye
         ctx.fillStyle = '#f5eee2';
         ctx.beginPath();
         ctx.ellipse(15, -17, 4.5, 2.8, 0.1, 0, Math.PI * 2);
@@ -2878,6 +3929,8 @@
 
         // 1. Ground Layer
         if (state.room === 0) {
+          drawSwampGround();
+        } else if (state.room === 1) {
           drawWoodsGround();
         } else {
           drawFarmGround();
@@ -2899,6 +3952,23 @@
         const drawables = [];
 
         if (state.room === 0) {
+          swampTrees.forEach(t => {
+            drawables.push({ y: t.y, draw: () => drawTree(t.x, t.y, t.scale, t.type) });
+          });
+          swampRocks.forEach(rk => {
+            drawables.push({ y: rk.y, draw: () => drawRock(rk) });
+          });
+          drawables.push({ y: herbPatch.y, draw: drawHerbPatch });
+          drawables.push({ y: splintStick.y, draw: drawSplintStick });
+          drawables.push({ y: ribbonStump.y, draw: drawRibbonStump });
+          drawables.push({ y: swampMarker.y, draw: drawSwampMarker });
+          if (!fawn.gone) {
+            drawables.push({ y: fawn.y, draw: drawBabyDeer });
+          }
+          if (motherDeer.active && !motherDeer.gone) {
+            drawables.push({ y: motherDeer.y, draw: drawMotherDeer });
+          }
+        } else if (state.room === 1) {
           woodsTrees.forEach(t => {
             drawables.push({ y: t.y, draw: () => drawTree(t.x, t.y, t.scale, t.type) });
           });
@@ -2935,7 +4005,7 @@
         }
 
         // 3. Chimney Smoke (Kotitila)
-        if (state.room === 1) {
+        if (state.room === 2) {
           ctx.save();
           for (const p of state.smokePuffs) {
             const alpha = (1 - p.life / p.maxLife) * 0.42;
@@ -2949,16 +4019,18 @@
 
         // 4. World-space Mist, Lantern Glow & Ambient Motes
         ctx.save();
-        if (state.room === 0) {
-          for (let i = 0; i < 6; i++) {
-            const mx = ((state.time * (14 + i * 2.5) + i * 300) % (WORLD_W + 340)) - 170;
-            const my = 160 + i * 120 + Math.sin(state.time * 0.7 + i) * 16;
-            const mistGrad = ctx.createRadialGradient(mx, my, 10, mx, my, 165);
-            mistGrad.addColorStop(0, 'rgba(195, 218, 224, 0.14)');
-            mistGrad.addColorStop(1, 'rgba(195, 218, 224, 0)');
+        if (state.room === 0 || state.room === 1) {
+          const mistCount = state.room === 0 ? 8 : 6;
+          for (let i = 0; i < mistCount; i++) {
+            const mx = ((state.time * (14 + i * 2.3) + i * 260) % (WORLD_W + 340)) - 170;
+            const my = 140 + i * 100 + Math.sin(state.time * 0.7 + i) * 16;
+            const mistGrad = ctx.createRadialGradient(mx, my, 10, mx, my, 175);
+            const mistAlpha = state.room === 0 ? 0.17 : 0.14;
+            mistGrad.addColorStop(0, `rgba(195, 222, 224, ${mistAlpha})`);
+            mistGrad.addColorStop(1, 'rgba(195, 222, 224, 0)');
             ctx.fillStyle = mistGrad;
             ctx.beginPath();
-            ctx.ellipse(mx, my, 185, 58, 0, 0, Math.PI * 2);
+            ctx.ellipse(mx, my, 195, 62, 0, 0, Math.PI * 2);
             ctx.fill();
           }
         } else {
@@ -2976,7 +4048,7 @@
 
         for (const m of state.motes) {
           const alpha = 0.22 + Math.sin(state.time * 2 + m.phase) * 0.18;
-          ctx.fillStyle = state.room === 0
+          ctx.fillStyle = state.room < 2
             ? `rgba(195, 228, 232, ${alpha})`
             : `rgba(255, 226, 158, ${alpha})`;
           ctx.beginPath();
@@ -3015,7 +4087,12 @@
 
         // --- VIEWPORT-SPACE ATMOSPHERE & VIGNETTE ---
         ctx.save();
-        ctx.fillStyle = state.room === 0 ? 'rgba(18, 34, 48, 0.21)' : 'rgba(16, 26, 40, 0.15)';
+        ctx.fillStyle =
+          state.room === 0
+            ? 'rgba(16, 34, 46, 0.24)'
+            : state.room === 1
+              ? 'rgba(18, 34, 48, 0.21)'
+              : 'rgba(16, 26, 40, 0.15)';
         ctx.fillRect(0, 0, VIEW_W, VIEW_H);
 
         const vig = ctx.createRadialGradient(
