@@ -1,23 +1,23 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="fi">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Homeward Trail — A Woodland Adventure</title>
+  <title>Kotipolku — Pohjoinen metsäseikkailu</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet">
   <style>
     :root {
-      --bg-deep: #1b2820;
-      --bg-wood: #28382c;
-      --parchment: #fbf4e2;
-      --parchment-border: #cfa974;
-      --ink: #3c2b1e;
-      --ink-soft: #6b5340;
-      --accent-gold: #e7a93c;
-      --accent-green: #4d8b55;
-      --accent-red: #d95d4c;
+      --bg-deep: #0e1617;
+      --bg-wood: #182524;
+      --parchment: #f4ecdc;
+      --parchment-border: #a8906e;
+      --ink: #2c241d;
+      --ink-soft: #594b3e;
+      --accent-gold: #d9a043;
+      --accent-green: #3d6e52;
+      --accent-red: #b84b3e;
     }
 
     * {
@@ -33,7 +33,7 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background: radial-gradient(circle at 50% 35%, #2a3e30 0%, #152019 100%);
+      background: radial-gradient(circle at 50% 30%, #1c2c2c 0%, #0b1213 100%);
       font-family: 'Nunito', system-ui, -apple-system, sans-serif;
       color: var(--parchment);
       display: flex;
@@ -42,7 +42,6 @@
       justify-content: center;
     }
 
-    /* Main centered game wrapper */
     #game-shell {
       position: relative;
       width: 100%;
@@ -57,7 +56,6 @@
       gap: 10px;
     }
 
-    /* Storybook canvas stage */
     #stage-frame {
       position: relative;
       width: 100%;
@@ -77,10 +75,10 @@
       border-radius: 20px;
       overflow: hidden;
       box-shadow:
-        0 20px 55px rgba(0, 0, 0, 0.55),
-        0 0 0 3px rgba(207, 169, 116, 0.45),
-        inset 0 0 0 1px rgba(255, 245, 220, 0.15);
-      background: #233827;
+        0 22px 60px rgba(0, 0, 0, 0.72),
+        0 0 0 3px rgba(154, 140, 114, 0.35),
+        inset 0 0 0 1px rgba(220, 235, 240, 0.12);
+      background: #14221e;
     }
 
     canvas#game-canvas {
@@ -91,7 +89,6 @@
       touch-action: none;
     }
 
-    /* Top HUD Overlay */
     .hud-top {
       position: absolute;
       top: 14px;
@@ -118,7 +115,7 @@
       align-items: center;
       gap: 8px;
       padding: 7px 15px;
-      background: rgba(251, 244, 226, 0.94);
+      background: rgba(244, 236, 220, 0.94);
       color: var(--ink);
       border: 2px solid var(--parchment-border);
       border-radius: 999px;
@@ -126,15 +123,15 @@
       font-weight: 600;
       font-size: clamp(0.82rem, 1.5vw, 1.02rem);
       letter-spacing: 0.01em;
-      box-shadow: 0 5px 16px rgba(20, 15, 10, 0.28);
+      box-shadow: 0 5px 16px rgba(12, 16, 14, 0.36);
     }
 
     .room-dot {
       width: 10px;
       height: 10px;
       border-radius: 50%;
-      background: #5ca65e;
-      box-shadow: 0 0 0 3px rgba(92, 166, 94, 0.25);
+      background: #4b8a6b;
+      box-shadow: 0 0 0 3px rgba(75, 138, 107, 0.25);
     }
 
     .objective-pill {
@@ -143,15 +140,15 @@
       align-items: center;
       gap: 6px;
       padding: 6px 13px;
-      background: rgba(34, 46, 36, 0.78);
-      color: #fbf4e2;
-      border: 1.5px solid rgba(207, 169, 116, 0.55);
+      background: rgba(20, 32, 30, 0.82);
+      color: #f4ecdc;
+      border: 1.5px solid rgba(168, 144, 110, 0.55);
       border-radius: 999px;
       font-family: 'Nunito', sans-serif;
       font-weight: 700;
       font-size: clamp(0.76rem, 1.25vw, 0.88rem);
       backdrop-filter: blur(4px);
-      box-shadow: 0 4px 12px rgba(10, 14, 10, 0.25);
+      box-shadow: 0 4px 12px rgba(8, 12, 12, 0.32);
     }
 
     .apple-pill {
@@ -160,14 +157,14 @@
       align-items: center;
       gap: 6px;
       padding: 6px 13px;
-      background: rgba(251, 244, 226, 0.95);
+      background: rgba(244, 236, 220, 0.95);
       color: #8f2a1f;
-      border: 2px solid #e0927c;
+      border: 2px solid #d4826e;
       border-radius: 999px;
       font-family: 'Fredoka', sans-serif;
       font-weight: 600;
       font-size: clamp(0.78rem, 1.35vw, 0.92rem);
-      box-shadow: 0 5px 14px rgba(20, 15, 10, 0.25);
+      box-shadow: 0 5px 14px rgba(15, 12, 10, 0.28);
       opacity: 0;
       transform: translateY(-6px) scale(0.95);
       transition: opacity 0.25s ease, transform 0.25s ease;
@@ -185,7 +182,7 @@
       justify-content: center;
       gap: 6px;
       padding: 7px 13px;
-      background: rgba(251, 244, 226, 0.94);
+      background: rgba(244, 236, 220, 0.94);
       color: var(--ink);
       border: 2px solid var(--parchment-border);
       border-radius: 999px;
@@ -194,7 +191,7 @@
       font-size: 0.88rem;
       cursor: pointer;
       white-space: nowrap;
-      box-shadow: 0 5px 14px rgba(20, 15, 10, 0.28);
+      box-shadow: 0 5px 14px rgba(12, 16, 14, 0.32);
       transition: transform 0.15s ease, background 0.15s ease;
     }
 
@@ -207,20 +204,19 @@
       transform: translateY(1px) scale(0.97);
     }
 
-    /* Storybook Dialogue / Clue Parchment Box */
     #dialogue-box {
       position: absolute;
       left: 50%;
       bottom: 16px;
       transform: translateX(-50%) translateY(16px);
       width: min(92%, 620px);
-      background: linear-gradient(180deg, #fdf8ec 0%, #f5e8cc 100%);
+      background: linear-gradient(180deg, #faf3e4 0%, #efe1c5 100%);
       color: var(--ink);
-      border: 2.5px solid #c99d63;
+      border: 2.5px solid #b58d5a;
       border-radius: 18px;
       padding: 14px 18px;
       box-shadow:
-        0 14px 36px rgba(15, 12, 8, 0.45),
+        0 14px 36px rgba(10, 12, 10, 0.52),
         inset 0 1px 0 rgba(255, 255, 255, 0.8);
       z-index: 15;
       opacity: 0;
@@ -245,16 +241,16 @@
       font-family: 'Fredoka', sans-serif;
       font-size: 1.05rem;
       font-weight: 600;
-      color: #6b4322;
+      color: #5c3b20;
       display: flex;
       align-items: center;
       gap: 7px;
     }
 
     .dialogue-close {
-      background: rgba(150, 105, 55, 0.15);
+      background: rgba(140, 100, 55, 0.16);
       border: none;
-      color: #6b4322;
+      color: #5c3b20;
       font-family: 'Fredoka', sans-serif;
       font-weight: 600;
       font-size: 0.78rem;
@@ -264,7 +260,7 @@
     }
 
     .dialogue-close:hover {
-      background: rgba(150, 105, 55, 0.26);
+      background: rgba(140, 100, 55, 0.28);
     }
 
     .dialogue-text {
@@ -281,13 +277,13 @@
       gap: 10px;
       margin-top: 10px;
       padding: 8px 12px;
-      background: rgba(196, 154, 96, 0.18);
-      border: 1.5px dashed rgba(164, 118, 60, 0.55);
+      background: rgba(180, 142, 90, 0.18);
+      border: 1.5px dashed rgba(148, 108, 56, 0.55);
       border-radius: 12px;
       font-family: 'Fredoka', sans-serif;
       font-weight: 600;
       font-size: 0.95rem;
-      color: #53361d;
+      color: #4d321c;
       flex-wrap: wrap;
     }
 
@@ -298,19 +294,18 @@
       padding: 3px 10px;
       background: #fffaf0;
       border-radius: 999px;
-      border: 1px solid rgba(164, 118, 60, 0.4);
+      border: 1px solid rgba(148, 108, 56, 0.4);
     }
 
     .clue-arrow {
-      color: #9e7340;
+      color: #8f6838;
       font-weight: 700;
     }
 
-    /* Welcome Home Completion Overlay */
     #victory-overlay {
       position: absolute;
       inset: 0;
-      background: rgba(24, 20, 14, 0.52);
+      background: rgba(12, 18, 18, 0.58);
       backdrop-filter: blur(3px);
       display: flex;
       align-items: center;
@@ -329,13 +324,13 @@
 
     .victory-card {
       width: min(94%, 440px);
-      background: linear-gradient(180deg, #fffaf0 0%, #f5e6c8 100%);
+      background: linear-gradient(180deg, #faf3e4 0%, #efe0c2 100%);
       color: var(--ink);
-      border: 3px solid #d4a664;
+      border: 3px solid #c4975c;
       border-radius: 24px;
       padding: 26px 24px 22px;
       text-align: center;
-      box-shadow: 0 22px 60px rgba(0, 0, 0, 0.5);
+      box-shadow: 0 22px 60px rgba(0, 0, 0, 0.55);
       transform: scale(0.92) translateY(10px);
       transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
     }
@@ -351,24 +346,24 @@
       width: 58px;
       height: 58px;
       border-radius: 50%;
-      background: linear-gradient(135deg, #f9d478 0%, #e69d35 100%);
+      background: linear-gradient(135deg, #f5cd70 0%, #d98f2b 100%);
       font-size: 1.9rem;
       margin-bottom: 10px;
-      box-shadow: 0 6px 18px rgba(230, 157, 53, 0.45);
+      box-shadow: 0 6px 18px rgba(217, 143, 43, 0.45);
     }
 
     .victory-card h2 {
       margin: 0 0 8px;
       font-family: 'Fredoka', sans-serif;
       font-size: 1.75rem;
-      color: #6b3f1e;
+      color: #5e381c;
     }
 
     .victory-card p {
       margin: 0 0 20px;
       font-size: 0.98rem;
       line-height: 1.5;
-      color: #5b4331;
+      color: #523e2e;
     }
 
     .victory-actions {
@@ -390,29 +385,28 @@
     }
 
     .btn-primary {
-      background: linear-gradient(180deg, #62a668 0%, #45804c 100%);
+      background: linear-gradient(180deg, #4f8c66 0%, #376b4b 100%);
       color: #fffef9;
-      border-color: #35673b;
-      box-shadow: 0 5px 14px rgba(69, 128, 76, 0.38);
+      border-color: #295239;
+      box-shadow: 0 5px 14px rgba(55, 107, 75, 0.4);
     }
 
     .btn-primary:hover {
       transform: translateY(-2px);
-      box-shadow: 0 8px 18px rgba(69, 128, 76, 0.46);
+      box-shadow: 0 8px 18px rgba(55, 107, 75, 0.48);
     }
 
     .btn-secondary {
       background: #fff9ec;
-      color: #6b4322;
-      border-color: #cda064;
+      color: #5e381c;
+      border-color: #c2975e;
     }
 
     .btn-secondary:hover {
-      background: #f8ebd0;
+      background: #f5e6c8;
       transform: translateY(-2px);
     }
 
-    /* Subtle controls bar outside canvas */
     .controls-bar {
       display: flex;
       align-items: center;
@@ -420,7 +414,7 @@
       flex-wrap: wrap;
       gap: 14px;
       font-size: clamp(0.75rem, 1.3vw, 0.88rem);
-      color: rgba(247, 238, 217, 0.84);
+      color: rgba(244, 236, 220, 0.84);
       padding: 2px 8px;
     }
 
@@ -434,12 +428,12 @@
       display: inline-block;
       padding: 2px 7px;
       border-radius: 6px;
-      background: rgba(251, 244, 226, 0.14);
-      border: 1px solid rgba(251, 244, 226, 0.28);
+      background: rgba(244, 236, 220, 0.14);
+      border: 1px solid rgba(244, 236, 220, 0.28);
       font-family: 'Fredoka', sans-serif;
       font-weight: 600;
       font-size: 0.78rem;
-      color: #fbf4e2;
+      color: #f4ecdc;
     }
 
     @media (max-width: 640px) {
@@ -473,46 +467,45 @@
   </style>
 </head>
 <body>
-  <!-- Main centered game container -->
   <div id="game-shell">
     <div id="stage-frame">
       <div id="canvas-wrap">
-        <canvas id="game-canvas" aria-label="Homeward Trail game canvas"></canvas>
+        <canvas id="game-canvas" aria-label="Kotipolku-pelin piirtoalue"></canvas>
 
         <!-- Minimalist Storybook HUD -->
         <div class="hud-top">
           <div class="hud-left">
             <div class="room-pill" id="room-pill">
               <span class="room-dot" id="room-dot"></span>
-              <span id="room-title">Whispering Woods</span>
+              <span id="room-title">Kuiskaava korpi</span>
             </div>
             <div class="objective-pill" id="objective-pill">
-              <span id="objective-text">Check the wooden signpost</span>
+              <span id="objective-text">Tutki portin vieressä olevaa tienviittaa</span>
             </div>
             <div class="apple-pill" id="apple-pill">
               <span>🍎</span>
-              <span>Red Apple</span>
+              <span>Punainen omena</span>
             </div>
           </div>
-          <button class="hud-btn" id="mute-btn" type="button" title="Toggle Sound">
+          <button class="hud-btn" id="mute-btn" type="button" title="Äänet päälle / pois">
             <span id="mute-icon">🔊</span>
-            <span id="mute-label">Sound On</span>
+            <span id="mute-label">Äänet päällä</span>
           </button>
         </div>
 
         <!-- Parchment Dialogue & Clue Box -->
         <div id="dialogue-box" role="dialog" aria-live="polite">
           <div class="dialogue-header">
-            <div class="dialogue-title" id="dialogue-title">Woodland Signpost</div>
-            <button class="dialogue-close" id="dialogue-close" type="button">Close</button>
+            <div class="dialogue-title" id="dialogue-title">Metsän tienviitta</div>
+            <button class="dialogue-close" id="dialogue-close" type="button">Sulje</button>
           </div>
           <p class="dialogue-text" id="dialogue-text"></p>
           <div class="clue-strip" id="clue-strip" style="display: none;">
-            <span class="clue-step">🍃 Leaf</span>
+            <span class="clue-step">🍃 Lehti</span>
             <span class="clue-arrow">→</span>
-            <span class="clue-step">🍄 Mushroom</span>
+            <span class="clue-step">🍄 Sieni</span>
             <span class="clue-arrow">→</span>
-            <span class="clue-step">☀️ Sun</span>
+            <span class="clue-step">☀️ Aurinko</span>
           </div>
         </div>
 
@@ -520,13 +513,13 @@
         <div id="victory-overlay" role="dialog" aria-modal="true">
           <div class="victory-card">
             <div class="victory-badge">🏡</div>
-            <h2>Welcome Home!</h2>
+            <h2>Tervetuloa kotiin!</h2>
             <p id="victory-message">
-              You and Clover solved the Whispering Woods trail and made it safely back to Home Farm just in time for warm cocoa and sweet hay.
+              Sinä ja Apila ratkaisitte Kuiskaavan korven arvoituksen ja pääsitte turvallisesti takaisin Kotitilalle lämpimän kaakaon ja tuoreen heinän ääreen.
             </p>
             <div class="victory-actions">
-              <button class="btn-primary" id="btn-play-again" type="button">Play Again</button>
-              <button class="btn-secondary" id="btn-keep-exploring" type="button">Keep Exploring</button>
+              <button class="btn-primary" id="btn-play-again" type="button">Pelaa uudelleen</button>
+              <button class="btn-secondary" id="btn-keep-exploring" type="button">Jatka tutkimista</button>
             </div>
           </div>
         </div>
@@ -535,15 +528,15 @@
 
     <!-- Subtle Controls Legend outside the canvas -->
     <div class="controls-bar">
-      <span class="ctrl-item"><span class="kbd">WASD</span> / <span class="kbd">Arrows</span> or <span class="kbd">Click / Tap</span> Move</span>
-      <span class="ctrl-item"><span class="kbd">Space</span> / <span class="kbd">E</span> or <span class="kbd">Click Object</span> Interact</span>
+      <span class="ctrl-item"><span class="kbd">WASD</span> / <span class="kbd">Nuolet</span> tai <span class="kbd">Klikkaa / Napauta</span> Liiku</span>
+      <span class="ctrl-item"><span class="kbd">Välilyönti</span> / <span class="kbd">E</span> tai <span class="kbd">Klikkaa kohdetta</span> Tutki</span>
     </div>
   </div>
 
   <script>
     /**
-     * HOMEWARD TRAIL — A Cozy 3/4 Top-Down Storybook Adventure
-     * Single-file HTML5 Canvas game with procedural painterly art & Web Audio API sound.
+     * KOTIPOLKU — Pohjoinen metsäseikkailu
+     * Single-file HTML5 Canvas 3/4 top-down adventure with procedural art & Web Audio API sound.
      */
     (function () {
       'use strict';
@@ -558,7 +551,6 @@
       const ctx = canvas.getContext('2d');
       const canvasWrap = document.getElementById('canvas-wrap');
 
-      // DOM UI elements
       const roomTitleEl = document.getElementById('room-title');
       const roomDotEl = document.getElementById('room-dot');
       const objectiveTextEl = document.getElementById('objective-text');
@@ -578,7 +570,6 @@
       const btnPlayAgain = document.getElementById('btn-play-again');
       const btnKeepExploring = document.getElementById('btn-keep-exploring');
 
-      // Resize canvas crisply for Retina / HiDPI displays while preserving 16:9 virtual coords
       function resizeCanvas() {
         const rect = canvasWrap.getBoundingClientRect();
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -587,7 +578,7 @@
       }
 
       // =========================================================================
-      // 2. PROCEDURAL WEB AUDIO ENGINE (No external audio files)
+      // 2. PROCEDURAL WEB AUDIO ENGINE
       // =========================================================================
       class SoundEngine {
         constructor() {
@@ -606,15 +597,13 @@
             if (this.ctx && this.ctx.state === 'suspended') {
               this.ctx.resume();
             }
-          } catch (err) {
-            // Audio not supported or blocked; fail gracefully
-          }
+          } catch (err) {}
         }
 
         toggleMute() {
           this.muted = !this.muted;
           muteIcon.textContent = this.muted ? '🔇' : '🔊';
-          muteLabel.textContent = this.muted ? 'Muted' : 'Sound On';
+          muteLabel.textContent = this.muted ? 'Mykistetty' : 'Äänet päällä';
           if (!this.muted) this.unlock();
         }
 
@@ -646,7 +635,7 @@
         playChime(stepIndex) {
           if (this.muted || !this.ctx) return;
           this.unlock();
-          const notes = [523.25, 659.25, 783.99]; // C5, E5, G5
+          const notes = [523.25, 659.25, 783.99];
           const freq = notes[stepIndex % notes.length];
           const now = this.ctx.currentTime;
 
@@ -796,12 +785,13 @@
       const sound = new SoundEngine();
 
       // =========================================================================
-      // 3. GAME STATE & WORLD LAYOUTS
+      // 3. GAME STATE, CHARACTERS & WORLD LAYOUTS
       // =========================================================================
       const PUZZLE_ORDER = ['leaf', 'mushroom', 'sun'];
+      const keys = {};
 
       const state = {
-        room: 0, // 0 = Whispering Woods, 1 = Home Farm
+        room: 0, // 0 = Kuiskaava korpi, 1 = Kotitila
         time: 0,
         transition: { active: false, phase: 'none', alpha: 0, targetRoom: 0, spawnX: 90, spawnY: 280 },
         puzzle: {
@@ -824,69 +814,67 @@
         smokePuffs: []
       };
 
-      // Girl ("Maya")
+      // 8-year-old girl
       const girl = {
         x: 112,
         y: 286,
         vx: 0,
         vy: 0,
-        speed: 175,
-        radius: 15,
-        facing: 1, // 1 = right, -1 = left
+        speed: 172,
+        radius: 14,
+        facing: 1,
         flipCooldown: 0,
         walkCycle: 0,
         moving: false,
         target: null
       };
 
-      // Loyal Horse ("Clover") — uses numeric facing (1 or -1) + hysteresis to prevent jitter
+      // Loyal horse ("Apila")
       const horse = {
         x: 52,
         y: 292,
         vx: 0,
         vy: 0,
-        facing: 1, // 1 = right, -1 = left
+        radius: 18,
+        facing: 1,
         flipCooldown: 0,
-        isFollowing: false,
         trotCycle: 0,
-        moving: false,
-        hopTimer: 0,
         grazePhase: 0,
         hoofTimer: 0,
+        hopTimer: 0,
+        moving: false,
+        isFollowing: false,
         trail: []
       };
 
-      const keys = Object.create(null);
-
-      // Room 0 (Whispering Woods) Props
+      // Room 0 (Kuiskaava korpi) Props — Fennoskandian spruces & silver birches
       const woodsTrees = [
-        { x: 64, y: 95, scale: 1.05, type: 'pine' },
-        { x: 182, y: 74, scale: 1.12, type: 'oak' },
-        { x: 325, y: 68, scale: 0.98, type: 'pine' },
-        { x: 472, y: 76, scale: 1.15, type: 'oak' },
-        { x: 635, y: 72, scale: 1.02, type: 'pine' },
-        { x: 790, y: 84, scale: 1.08, type: 'oak' },
-        { x: 905, y: 115, scale: 1.0, type: 'pine' },
+        { x: 64, y: 95, scale: 1.08, type: 'pine' },
+        { x: 182, y: 74, scale: 1.12, type: 'birch' },
+        { x: 325, y: 68, scale: 1.04, type: 'pine' },
+        { x: 472, y: 76, scale: 1.15, type: 'pine' },
+        { x: 635, y: 72, scale: 1.04, type: 'birch' },
+        { x: 790, y: 84, scale: 1.1, type: 'pine' },
+        { x: 905, y: 115, scale: 1.05, type: 'pine' },
         // Bottom border trees
-        { x: 78, y: 475, scale: 1.1, type: 'oak' },
-        { x: 220, y: 492, scale: 0.96, type: 'pine' },
-        { x: 395, y: 486, scale: 1.08, type: 'oak' },
-        { x: 565, y: 495, scale: 1.0, type: 'pine' },
-        { x: 735, y: 484, scale: 1.12, type: 'oak' },
-        { x: 895, y: 455, scale: 1.02, type: 'pine' },
+        { x: 78, y: 475, scale: 1.12, type: 'pine' },
+        { x: 220, y: 492, scale: 1.02, type: 'birch' },
+        { x: 395, y: 486, scale: 1.1, type: 'pine' },
+        { x: 565, y: 495, scale: 1.06, type: 'pine' },
+        { x: 735, y: 484, scale: 1.12, type: 'birch' },
+        { x: 895, y: 455, scale: 1.05, type: 'pine' },
         // Mid-clearing accent trees
-        { x: 290, y: 200, scale: 0.88, type: 'pine' },
-        { x: 625, y: 388, scale: 0.92, type: 'oak' }
+        { x: 290, y: 200, scale: 0.92, type: 'pine' },
+        { x: 625, y: 388, scale: 0.94, type: 'birch' }
       ];
 
       const appleTree = { x: 205, y: 386, scale: 1.02 };
-
       const signpost = { x: 780, y: 215 };
 
       const waystones = [
-        { id: 'waystone_leaf', symbol: 'leaf', label: 'Leaf Waystone', x: 358, y: 356, color: '#58b368' },
-        { id: 'waystone_mushroom', symbol: 'mushroom', label: 'Mushroom Waystone', x: 492, y: 175, color: '#e26a5a' },
-        { id: 'waystone_sun', symbol: 'sun', label: 'Sun Waystone', x: 665, y: 212, color: '#f2b838' }
+        { id: 'waystone_leaf', symbol: 'leaf', label: 'Lehtikivi', x: 358, y: 356, color: '#64c48a' },
+        { id: 'waystone_mushroom', symbol: 'mushroom', label: 'Sienikivi', x: 492, y: 175, color: '#e07263' },
+        { id: 'waystone_sun', symbol: 'sun', label: 'Aurinkokivi', x: 665, y: 212, color: '#f0bd52' }
       ];
 
       const woodsRocks = [
@@ -896,20 +884,20 @@
       ];
 
       const woodsFlowers = [
-        { x: 155, y: 245, c: '#fff3a8' }, { x: 265, y: 335, c: '#ffb8c9' },
-        { x: 395, y: 242, c: '#bfe2ff' }, { x: 445, y: 222, c: '#fff3a8' },
-        { x: 552, y: 338, c: '#ffb8c9' }, { x: 605, y: 248, c: '#fff3a8' },
-        { x: 710, y: 335, c: '#bfe2ff' }, { x: 315, y: 412, c: '#fff3a8' },
-        { x: 525, y: 418, c: '#ffb8c9' }, { x: 825, y: 342, c: '#fff3a8' }
+        { x: 155, y: 245, c: '#d8e3e8' }, { x: 265, y: 335, c: '#c48aa8' },
+        { x: 395, y: 242, c: '#9bbcd4' }, { x: 445, y: 222, c: '#d8e3e8' },
+        { x: 552, y: 338, c: '#c48aa8' }, { x: 605, y: 248, c: '#d9c68a' },
+        { x: 710, y: 335, c: '#9bbcd4' }, { x: 315, y: 412, c: '#d8e3e8' },
+        { x: 525, y: 418, c: '#c48aa8' }, { x: 825, y: 342, c: '#d8e3e8' }
       ];
 
-      // Room 1 (Home Farm) Props
+      // Room 1 (Kotitila) Props
       const farmTrees = [
-        { x: 84, y: 102, scale: 1.05, type: 'oak' },
-        { x: 465, y: 78, scale: 0.96, type: 'pine' },
-        { x: 878, y: 108, scale: 1.1, type: 'oak' },
-        { x: 96, y: 468, scale: 1.05, type: 'pine' },
-        { x: 874, y: 468, scale: 1.08, type: 'oak' }
+        { x: 84, y: 102, scale: 1.06, type: 'birch' },
+        { x: 465, y: 78, scale: 1.0, type: 'pine' },
+        { x: 878, y: 108, scale: 1.1, type: 'birch' },
+        { x: 96, y: 468, scale: 1.08, type: 'pine' },
+        { x: 874, y: 468, scale: 1.08, type: 'pine' }
       ];
 
       const barn = { x: 255, y: 176, w: 165, h: 112 };
@@ -917,10 +905,10 @@
       const farmGarden = { x: 435, y: 386, w: 170, h: 78 };
 
       const farmFlowers = [
-        { x: 160, y: 345, c: '#ffe87c' }, { x: 215, y: 365, c: '#ff9fb8' },
-        { x: 330, y: 338, c: '#ffe87c' }, { x: 560, y: 180, c: '#b8e0ff' },
-        { x: 645, y: 372, c: '#ffe87c' }, { x: 745, y: 382, c: '#ff9fb8' },
-        { x: 805, y: 356, c: '#ffe87c' }, { x: 382, y: 240, c: '#ff9fb8' }
+        { x: 160, y: 345, c: '#e8d78e' }, { x: 215, y: 365, c: '#d998a8' },
+        { x: 330, y: 338, c: '#e8d78e' }, { x: 560, y: 180, c: '#a8cbe0' },
+        { x: 645, y: 372, c: '#e8d78e' }, { x: 745, y: 382, c: '#d998a8' },
+        { x: 805, y: 356, c: '#e8d78e' }, { x: 382, y: 240, c: '#d998a8' }
       ];
 
       // =========================================================================
@@ -942,11 +930,11 @@
 
       function updateRoomUI() {
         if (state.room === 0) {
-          roomTitleEl.textContent = 'Whispering Woods';
-          roomDotEl.style.background = '#5ca65e';
+          roomTitleEl.textContent = 'Kuiskaava korpi';
+          roomDotEl.style.background = '#4b8a6b';
         } else {
-          roomTitleEl.textContent = 'Home Farm';
-          roomDotEl.style.background = '#e69d35';
+          roomTitleEl.textContent = 'Kotitila';
+          roomDotEl.style.background = '#e09d42';
         }
         applePillEl.classList.toggle('visible', state.hasApple);
         updateObjectiveUI();
@@ -955,19 +943,19 @@
       function updateObjectiveUI() {
         if (state.room === 0) {
           if (state.puzzle.solved) {
-            objectiveTextEl.textContent = 'Trail gate open! Head east →';
+            objectiveTextEl.textContent = 'Polun portti on auki! Suuntaa itään →';
           } else if (state.puzzle.step > 0) {
-            objectiveTextEl.textContent = `Waystones lit: ${state.puzzle.step} / 3`;
+            objectiveTextEl.textContent = `Riimukiviä sytytetty: ${state.puzzle.step} / 3`;
           } else if (state.puzzle.signRead) {
-            objectiveTextEl.textContent = 'Light stones: Leaf → Mushroom → Sun';
+            objectiveTextEl.textContent = 'Sytytä kivet: Lehti → Sieni → Aurinko';
           } else {
-            objectiveTextEl.textContent = 'Inspect the signpost by the gate';
+            objectiveTextEl.textContent = 'Tutki portin vieressä olevaa tienviittaa';
           }
         } else {
           if (state.victoryShown) {
-            objectiveTextEl.textContent = 'Safe at Home Farm 🏡';
+            objectiveTextEl.textContent = 'Turvallisesti Kotitilalla 🏡';
           } else {
-            objectiveTextEl.textContent = 'Walk up to the farmhouse porch';
+            objectiveTextEl.textContent = 'Kävele kotitalon kuistille';
           }
         }
       }
@@ -997,10 +985,10 @@
 
         if (state.fedHorseCount > 0) {
           victoryMessage.textContent =
-            'You and Clover solved the Whispering Woods trail (with a sweet apple treat along the way!) and made it safely back to Home Farm.';
+            'Sinä ja Apila ratkaisitte Kuiskaavan korven arvoituksen (herkullisen omenan kera!) ja pääsitte turvallisesti takaisin Kotitilalle ennen pimeän tuloa.';
         } else {
           victoryMessage.textContent =
-            'You and Clover solved the Whispering Woods trail and made it safely back to Home Farm just in time for warm cocoa and sweet hay.';
+            'Sinä ja Apila ratkaisitte Kuiskaavan korven arvoituksen ja pääsitte turvallisesti takaisin Kotitilalle lämpimän kaakaon ja tuoreen heinän ääreen.';
         }
         victoryOverlay.classList.add('open');
       }
@@ -1072,27 +1060,22 @@
           waystones.forEach(ws => list.push({ type: 'circle', x: ws.x, y: ws.y, r: 18 }));
           list.push({ type: 'circle', x: signpost.x, y: signpost.y, r: 12 });
 
-          // East border wooden fence posts (above & below the trail gate)
           list.push({ type: 'box', x: 874, y: 0, w: 36, h: 212 });
           list.push({ type: 'box', x: 874, y: 342, w: 36, h: 210 });
 
-          // Closed gate blocks path until puzzle solved
           if (!state.puzzle.solved) {
             list.push({ type: 'box', x: 874, y: 210, w: 34, h: 134 });
           }
         } else {
           farmTrees.forEach(t => list.push({ type: 'circle', x: t.x, y: t.y, r: 22 * t.scale }));
-          // Barn & Farmhouse footprints
           list.push({ type: 'box', x: barn.x - barn.w / 2 + 8, y: barn.y - 24, w: barn.w - 16, h: 66 });
           list.push({ type: 'box', x: farmhouse.x - farmhouse.w / 2 + 10, y: farmhouse.y - 28, w: farmhouse.w - 20, h: 74 });
-          // Vegetable patch fence
           list.push({ type: 'box', x: farmGarden.x - farmGarden.w / 2, y: farmGarden.y - farmGarden.h / 2, w: farmGarden.w, h: farmGarden.h });
         }
         return list;
       }
 
       function resolveCollisions(entity, colliders) {
-        // Screen edges (allow open trail exits)
         const minY = 58;
         const maxY = WORLD_H - 36;
         const canExitEast = state.room === 0 && state.puzzle.solved && entity.y > 218 && entity.y < 336;
@@ -1137,7 +1120,7 @@
         if (state.room === 0) {
           items.push({
             id: 'signpost',
-            label: 'Read Signpost',
+            label: 'Lue tienviitta',
             x: signpost.x,
             y: signpost.y,
             hitR: 36,
@@ -1157,7 +1140,7 @@
 
           items.push({
             id: 'apple_tree',
-            label: state.hasApple ? 'Apple Tree' : 'Pick Apple',
+            label: state.hasApple ? 'Omenapuu' : 'Poimi omena',
             x: appleTree.x,
             y: appleTree.y,
             hitR: 44,
@@ -1166,7 +1149,7 @@
         } else {
           items.push({
             id: 'farmhouse',
-            label: 'Go Inside Home',
+            label: 'Mene sisälle kotiin',
             x: farmhouse.x,
             y: farmhouse.y + 62,
             hitR: 62,
@@ -1174,7 +1157,7 @@
           });
           items.push({
             id: 'barn',
-            label: 'Visit Barn',
+            label: 'Kurkista talliin',
             x: barn.x,
             y: barn.y + 52,
             hitR: 54,
@@ -1182,10 +1165,9 @@
           });
         }
 
-        // Clover is always interactable (pet or feed apple!)
         items.push({
           id: 'horse',
-          label: state.hasApple ? 'Feed Clover 🍎' : 'Pet Clover',
+          label: state.hasApple ? 'Syötä Apilalle 🍎' : 'Silittele Apilaa',
           x: horse.x,
           y: horse.y,
           hitR: 38,
@@ -1216,15 +1198,15 @@
           updateObjectiveUI();
           if (state.puzzle.solved) {
             openDialogue(
-              'Woodland Signpost',
-              'The trail gate stands wide open! Follow the sunlit dirt path east to reach Home Farm.',
+              'Metsän tienviitta',
+              'Polun portti on nyt auki! Seuraa hämärää hiekkapolkua itään päästäksesi Kotitilalle.',
               false,
               signpost
             );
           } else {
             openDialogue(
-              'Woodland Signpost',
-              '"To open the Homeward Gate, awaken the three forest Waystones in order of a woodland day:"',
+              'Metsän tienviitta',
+              '"Avataksesi kotiportin, herätä korven kolme riimukiveä metsän järjestyksessä:"',
               true,
               signpost
             );
@@ -1239,7 +1221,7 @@
           if (state.puzzle.solved) {
             sound.playChime(2);
             spawnParticles(ws.x, ws.y - 24, 8, 'sparkle', ws.color);
-            openDialogue(ws.label, 'The ancient rune hums warmly. The trail gate to Home Farm is open!', false, ws);
+            openDialogue(ws.label, 'Muinainen riimu hehkuu lempeästi hämärässä. Portti Kotitilalle on auki!', false, ws);
             return;
           }
 
@@ -1254,8 +1236,8 @@
               sound.playGateOpen();
               spawnParticles(886, 276, 26, 'sparkle', '#ffe073');
               openDialogue(
-                'Trail Gate Unlocked!',
-                'A gentle chime echoes through the trees as the wooden gate swings open. Home Farm is just past the eastern trail!',
+                'Polun portti aukesi!',
+                'Hiljainen sointu kaikuu kuusten lomassa, kun puuportti narahtaa auki. Kotitila häämöttää itäisen polun päässä!',
                 false,
                 ws
               );
@@ -1263,26 +1245,25 @@
               const remaining = PUZZLE_ORDER.length - state.puzzle.step;
               openDialogue(
                 ws.label,
-                `The ${ws.symbol} rune glows brightly! (${remaining} more ${remaining === 1 ? 'stone' : 'stones'} to awaken.)`,
+                `Riimu syttyy loistamaan hämärässä! (${remaining} ${remaining === 1 ? 'kivi' : 'kiveä'} vielä herättämättä.)`,
                 false,
                 ws
               );
             }
             updateObjectiveUI();
           } else {
-            // Check if already lit
             const litIdx = PUZZLE_ORDER.indexOf(ws.symbol);
             if (litIdx < state.puzzle.step) {
               sound.playPop(true);
-              openDialogue(ws.label, 'This Waystone is already glowing softly.', false, ws);
+              openDialogue(ws.label, 'Tämä riimukivi hehkuu jo pehmeästi.', false, ws);
             } else {
               sound.playWoodThud();
               state.puzzle.step = 0;
               state.puzzle.wrongShakeTimer = 0.45;
               updateObjectiveUI();
               openDialogue(
-                'The Stones Dimmed...',
-                'Hmm, that wasn\'t the right order! Check the wooden signpost near the gate for the sequence.',
+                'Kivet himmenivät...',
+                'Hmm, se ei tainnut olla oikea järjestys! Tarkista järjestys portin vieressä olevasta tienviitasta.',
                 true,
                 ws
               );
@@ -1294,17 +1275,17 @@
         if (id === 'apple_tree') {
           if (state.hasApple) {
             sound.playPop(false);
-            openDialogue('Sweet Apple Tree', 'You already have a crisp red apple in your pocket—Clover would love it!', false, appleTree);
+            openDialogue('Metsäomenapuu', 'Sinulla on jo raikas punainen omena taskussasi — Apila pitäisi siitä varmasti!', false, appleTree);
           } else if (state.applesOnTree > 0) {
             state.hasApple = true;
             state.applesOnTree -= 1;
             sound.playPop(true);
             spawnParticles(appleTree.x, appleTree.y - 42, 10, 'sparkle', '#ff7b6b');
             updateRoomUI();
-            openDialogue('Sweet Apple Tree', 'You picked a shiny red apple! Walk over to Clover to share a treat.', false, appleTree);
+            openDialogue('Metsäomenapuu', 'Poimit kypsän punaisen omenan! Kävele Apilan luo antamaan sille herkku.', false, appleTree);
           } else {
             sound.playPop(false);
-            openDialogue('Sweet Apple Tree', 'The lower branches are bare now, and Clover looks very happy!', false, appleTree);
+            openDialogue('Metsäomenapuu', 'Alimmat oksat ovat nyt tyhjät, ja Apila näyttää oikein tyytyväiseltä!', false, appleTree);
           }
           return;
         }
@@ -1317,16 +1298,16 @@
             sound.playHorseHappy();
             spawnParticles(horse.x, horse.y - 36, 10, 'heart', '#ff6b81');
             updateRoomUI();
-            openDialogue('Clover', 'Crunch, crunch! Clover gives a joyful little hop and nudges your shoulder.', false, horse);
+            openDialogue('Apila', 'Rouskis, rouskis! Apila hyppää iloisesti ja tönäisee olkapäätäsi lämpimästi.', false, horse);
           } else {
             horse.hopTimer = 0.3;
             sound.playPop(true);
             spawnParticles(horse.x, horse.y - 36, 5, 'heart', '#ff8599');
             openDialogue(
-              'Clover',
+              'Apila',
               state.room === 0
-                ? 'Clover nickers softly, ready to follow you down the forest trail.'
-                : 'Clover flicks his ears happily—he smells fresh hay from the barn!',
+                ? 'Apila hörähtää hiljaa hämärässä metsässä, valmiina seuraamaan sinua kotipolulle.'
+                : 'Apila hörähtää iloisesti — se haistaa jo tuoreen heinän tallista!',
               false,
               horse
             );
@@ -1339,14 +1320,14 @@
             triggerVictory();
           } else {
             sound.playPop(true);
-            openDialogue('Home Farmhouse', 'Warm lantern light glows from the kitchen window. It feels good to be home!', false, farmhouse);
+            openDialogue('Kotitalo', 'Lämmin lyhdynvalo loistaa keittiön ikkunasta. Tuntuu ihanalta olla vihdoin kotona!', false, farmhouse);
           }
           return;
         }
 
         if (id === 'barn') {
           sound.playPop(false);
-          openDialogue('Clover\'s Barn', 'Fresh golden straw and a clean water trough wait inside for Clover after your woodland journey.', false, barn);
+          openDialogue('Apilan talli', 'Kuivaa kultaista olkea ja raikasta vettä odottaa Apilaa pitkän metsämatkan jälkeen.', false, barn);
         }
       }
 
@@ -1371,7 +1352,6 @@
       function update(dt) {
         state.time += dt;
 
-        // Gate opening animation
         if (state.puzzle.solved && state.puzzle.gateOpenProgress < 1) {
           state.puzzle.gateOpenProgress = Math.min(1, state.puzzle.gateOpenProgress + dt * 1.45);
         }
@@ -1382,13 +1362,11 @@
           horse.hopTimer = Math.max(0, horse.hopTimer - dt);
         }
 
-        // Click ripple decay
         if (state.clickRipple) {
           state.clickRipple.t += dt;
           if (state.clickRipple.t > 0.45) state.clickRipple = null;
         }
 
-        // Room transition fade
         if (state.transition.active) {
           const tr = state.transition;
           if (tr.phase === 'out') {
@@ -1478,7 +1456,6 @@
         const colliders = getRoomColliders(state.room);
         resolveCollisions(girl, colliders);
 
-        // Trigger pending click-to-interact once in range
         if (state.pendingInteractId) {
           const items = getInteractables();
           const targetObj = items.find(it => it.id === state.pendingInteractId);
@@ -1495,7 +1472,6 @@
           }
         }
 
-        // Auto-close dialogue if player walks far away
         if (state.dialogueOpen && state.dialogueAnchor) {
           const distFromAnchor = Math.hypot(girl.x - state.dialogueAnchor.x, girl.y - state.dialogueAnchor.y);
           if (distFromAnchor > 160) {
@@ -1503,7 +1479,7 @@
           }
         }
 
-        // --- Horse ("Clover") Smooth Trail-Following AI with Hysteresis & Anti-Jitter ---
+        // --- Horse ("Apila") Smooth Trail-Following AI with Hysteresis ---
         horse.flipCooldown = Math.max(0, horse.flipCooldown - dt);
 
         if (horse.trail.length === 0) {
@@ -1516,7 +1492,6 @@
           }
         }
 
-        // Prune reached breadcrumbs so Clover never snaps backward
         while (
           horse.trail.length > 1 &&
           Math.hypot(horse.trail[0].x - horse.x, horse.trail[0].y - horse.y) < 28
@@ -1572,7 +1547,6 @@
             }
           }
 
-          // Numeric facing flip with speed threshold, delta threshold, and cooldown
           if (
             Math.abs(horse.vx) > 25 &&
             Math.abs(targetDx) > 14 &&
@@ -1591,7 +1565,6 @@
           horse.grazePhase += dt * 1.6;
         }
 
-        // Keep Clover within cozy screen margins
         horse.x = Math.max(24, Math.min(WORLD_W - 24, horse.x));
         horse.y = Math.max(66, Math.min(WORLD_H - 34, horse.y));
 
@@ -1619,7 +1592,7 @@
           if (m.y > WORLD_H + 10) m.y = -10;
         }
 
-        // --- Chimney Smoke in Home Farm ---
+        // --- Chimney Smoke in Kotitila ---
         if (state.room === 1) {
           if (Math.random() < dt * 2.4) {
             state.smokePuffs.push({
@@ -1640,7 +1613,7 @@
           }
         }
 
-        // --- Particles (Sparkles & Hearts) ---
+        // --- Particles ---
         for (let i = state.particles.length - 1; i >= 0; i--) {
           const p = state.particles[i];
           p.life += dt;
@@ -1656,7 +1629,7 @@
       // =========================================================================
       function drawShadow(x, y, rx, ry, alpha = 0.24) {
         ctx.save();
-        ctx.fillStyle = `rgba(18, 28, 16, ${alpha})`;
+        ctx.fillStyle = `rgba(12, 20, 16, ${alpha})`;
         ctx.beginPath();
         ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
         ctx.fill();
@@ -1664,16 +1637,14 @@
       }
 
       function drawWoodsGround() {
-        // Lush sunlit woodland meadow gradient
         const grad = ctx.createLinearGradient(0, 0, 0, WORLD_H);
-        grad.addColorStop(0, '#5a8f4c');
-        grad.addColorStop(0.5, '#6da456');
-        grad.addColorStop(1, '#4f8043');
+        grad.addColorStop(0, '#23382c');
+        grad.addColorStop(0.5, '#2d4736');
+        grad.addColorStop(1, '#1e3026');
         ctx.fillStyle = grad;
         ctx.fillRect(0, 0, WORLD_W, WORLD_H);
 
-        // Soft dappled moss patches
-        ctx.fillStyle = 'rgba(143, 194, 98, 0.24)';
+        ctx.fillStyle = 'rgba(84, 118, 86, 0.24)';
         const patches = [
           [180, 180, 95, 48], [460, 290, 125, 62], [690, 175, 90, 44], [340, 420, 110, 50]
         ];
@@ -1683,13 +1654,11 @@
           ctx.fill();
         }
 
-        // Winding dirt trail from west to east gate
         ctx.save();
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
 
-        // Outer soft grass-dirt blend
-        ctx.strokeStyle = '#a89463';
+        ctx.strokeStyle = '#5c584a';
         ctx.lineWidth = 86;
         ctx.beginPath();
         ctx.moveTo(-20, 292);
@@ -1697,13 +1666,11 @@
         ctx.bezierCurveTo(640, 306, 740, 276, WORLD_W + 30, 276);
         ctx.stroke();
 
-        // Warm sandy center path
-        ctx.strokeStyle = '#d4bc88';
+        ctx.strokeStyle = '#7c7563';
         ctx.lineWidth = 66;
         ctx.stroke();
 
-        // Subtle highlight pebbles along trail
-        ctx.fillStyle = 'rgba(255, 246, 220, 0.32)';
+        ctx.fillStyle = 'rgba(205, 212, 200, 0.24)';
         const pebbles = [
           [90, 286, 6], [230, 278, 5], [375, 260, 7], [515, 284, 5], [665, 290, 6], [810, 276, 5]
         ];
@@ -1714,32 +1681,29 @@
         }
         ctx.restore();
 
-        // Wildflowers
         for (const f of woodsFlowers) {
-          ctx.fillStyle = '#3f7337';
+          ctx.fillStyle = '#1d3626';
           ctx.beginPath();
-          ctx.arc(f.x, f.y + 3, 4.5, 0, Math.PI * 2);
+          ctx.arc(f.x, f.y + 3, 4.8, 0, Math.PI * 2);
           ctx.fill();
           ctx.fillStyle = f.c;
           ctx.beginPath();
-          ctx.arc(f.x, f.y, 3.2, 0, Math.PI * 2);
+          ctx.arc(f.x, f.y, 2.8, 0, Math.PI * 2);
           ctx.fill();
         }
       }
 
       function drawFarmGround() {
-        // Warm golden-green farmyard meadow
         const grad = ctx.createLinearGradient(0, 0, WORLD_W, WORLD_H);
-        grad.addColorStop(0, '#78ad58');
-        grad.addColorStop(0.55, '#89bc61');
-        grad.addColorStop(1, '#6fa04f');
+        grad.addColorStop(0, '#334d39');
+        grad.addColorStop(0.55, '#3e5c42');
+        grad.addColorStop(1, '#2c4231');
         ctx.fillStyle = grad;
         ctx.fillRect(0, 0, WORLD_W, WORLD_H);
 
-        // Sunlit farmyard dirt road & courtyard
         ctx.save();
         ctx.lineCap = 'round';
-        ctx.strokeStyle = '#b99f6a';
+        ctx.strokeStyle = '#6c6553';
         ctx.lineWidth = 84;
         ctx.beginPath();
         ctx.moveTo(-20, 286);
@@ -1747,12 +1711,11 @@
         ctx.quadraticCurveTo(600, 284, farmhouse.x, farmhouse.y + 72);
         ctx.stroke();
 
-        ctx.strokeStyle = '#dfca96';
+        ctx.strokeStyle = '#8e856d';
         ctx.lineWidth = 64;
         ctx.stroke();
 
-        // Branch path up to barn
-        ctx.strokeStyle = '#dfca96';
+        ctx.strokeStyle = '#8e856d';
         ctx.lineWidth = 44;
         ctx.beginPath();
         ctx.moveTo(255, 286);
@@ -1760,26 +1723,24 @@
         ctx.stroke();
         ctx.restore();
 
-        // Garden soil bed
         const gx = farmGarden.x - farmGarden.w / 2;
         const gy = farmGarden.y - farmGarden.h / 2;
-        ctx.fillStyle = '#734b30';
+        ctx.fillStyle = '#4f3624';
         ctx.beginPath();
         ctx.roundRect(gx, gy, farmGarden.w, farmGarden.h, 10);
         ctx.fill();
 
-        // Soil furrows & leafy veggies
         for (let row = 0; row < 3; row++) {
           const ry = gy + 16 + row * 22;
-          ctx.fillStyle = '#5c3a23';
+          ctx.fillStyle = '#3b2719';
           ctx.fillRect(gx + 12, ry, farmGarden.w - 24, 8);
           for (let col = 0; col < 5; col++) {
             const vx = gx + 24 + col * 30;
-            ctx.fillStyle = row === 1 ? '#e87d35' : '#58a84e';
+            ctx.fillStyle = row === 1 ? '#c76930' : '#40783c';
             ctx.beginPath();
             ctx.arc(vx, ry + 2, 6, 0, Math.PI * 2);
             ctx.fill();
-            ctx.fillStyle = '#79c965';
+            ctx.fillStyle = '#5a944f';
             ctx.beginPath();
             ctx.arc(vx - 3, ry - 2, 4.5, 0, Math.PI * 2);
             ctx.arc(vx + 3, ry - 2, 4.5, 0, Math.PI * 2);
@@ -1787,15 +1748,14 @@
           }
         }
 
-        // Wildflowers
         for (const f of farmFlowers) {
-          ctx.fillStyle = '#4f8540';
+          ctx.fillStyle = '#29472c';
           ctx.beginPath();
           ctx.arc(f.x, f.y + 3, 4.5, 0, Math.PI * 2);
           ctx.fill();
           ctx.fillStyle = f.c;
           ctx.beginPath();
-          ctx.arc(f.x, f.y, 3.4, 0, Math.PI * 2);
+          ctx.arc(f.x, f.y, 3.0, 0, Math.PI * 2);
           ctx.fill();
         }
       }
@@ -1806,69 +1766,93 @@
         ctx.scale(scale, scale);
 
         const sway = Math.sin(state.time * 1.4 + x * 0.03) * 2.2;
-        drawShadow(4, 4, 34, 15, 0.24);
+        drawShadow(4, 4, 34, 15, 0.34);
 
-        // Trunk
-        ctx.fillStyle = '#6d492e';
-        ctx.beginPath();
-        ctx.roundRect(-8, -38, 16, 42, 4);
-        ctx.fill();
-        ctx.fillStyle = '#855c3c';
-        ctx.fillRect(-5, -36, 5, 38);
+        if (type === 'birch') {
+          ctx.fillStyle = '#cfd4cf';
+          ctx.beginPath();
+          ctx.roundRect(-6, -42, 12, 46, 4);
+          ctx.fill();
+          ctx.fillStyle = '#3b3f3d';
+          ctx.fillRect(-5, -34, 6, 2.2);
+          ctx.fillRect(-1, -24, 5, 2);
+          ctx.fillRect(-4, -14, 7, 2.2);
 
-        if (type === 'pine') {
-          // Layered 3/4 pine boughs
-          const layers = [
-            { y: -26, w: 36, h: 34, c: '#2e6338' },
-            { y: -48, w: 30, h: 32, c: '#397843' },
-            { y: -68, w: 22, h: 28, c: '#4a9152' }
-          ];
-          for (const l of layers) {
-            ctx.fillStyle = l.c;
-            ctx.beginPath();
-            ctx.moveTo(sway * 0.6, l.y - l.h);
-            ctx.lineTo(-l.w + sway * 0.3, l.y);
-            ctx.lineTo(l.w + sway * 0.3, l.y);
-            ctx.closePath();
-            ctx.fill();
-          }
+          ctx.fillStyle = '#34523b';
+          ctx.beginPath();
+          ctx.arc(-16 + sway * 0.5, -48, 21, 0, Math.PI * 2);
+          ctx.arc(16 + sway * 0.5, -46, 20, 0, Math.PI * 2);
+          ctx.arc(0 + sway * 0.7, -66, 24, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#4c6e49';
+          ctx.beginPath();
+          ctx.arc(-10 + sway * 0.6, -55, 17, 0, Math.PI * 2);
+          ctx.arc(12 + sway * 0.6, -53, 16, 0, Math.PI * 2);
+          ctx.arc(2 + sway * 0.8, -69, 18, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#6f8756';
+          ctx.beginPath();
+          ctx.arc(-4 + sway * 0.8, -72, 11, 0, Math.PI * 2);
+          ctx.fill();
         } else {
-          // Lush rounded storybook oak canopy
-          ctx.fillStyle = '#336b3a';
+          ctx.fillStyle = '#4a3527';
           ctx.beginPath();
-          ctx.arc(-18 + sway * 0.5, -46, 23, 0, Math.PI * 2);
-          ctx.arc(18 + sway * 0.5, -44, 22, 0, Math.PI * 2);
-          ctx.arc(0 + sway * 0.7, -64, 27, 0, Math.PI * 2);
+          ctx.roundRect(-8, -38, 16, 42, 4);
           ctx.fill();
+          ctx.fillStyle = '#5e4533';
+          ctx.fillRect(-5, -36, 5, 38);
 
-          ctx.fillStyle = '#4c8f4c';
-          ctx.beginPath();
-          ctx.arc(-12 + sway * 0.6, -54, 19, 0, Math.PI * 2);
-          ctx.arc(14 + sway * 0.6, -52, 18, 0, Math.PI * 2);
-          ctx.arc(2 + sway * 0.8, -68, 21, 0, Math.PI * 2);
-          ctx.fill();
-
-          // Sunlit crown highlight
-          ctx.fillStyle = '#73b864';
-          ctx.beginPath();
-          ctx.arc(-5 + sway * 0.8, -72, 13, 0, Math.PI * 2);
-          ctx.fill();
-
-          // Optional shiny red apples
-          if (withApples > 0) {
-            const spots = [
-              [-14, -46], [12, -52], [0, -38]
+          if (type === 'pine') {
+            const layers = [
+              { y: -22, w: 38, h: 36, c: '#152e23' },
+              { y: -44, w: 32, h: 34, c: '#1c3c2d' },
+              { y: -66, w: 24, h: 32, c: '#254c39' },
+              { y: -86, w: 15, h: 24, c: '#2e5d46' }
             ];
-            for (let i = 0; i < Math.min(withApples, spots.length); i++) {
-              const [ax, ay] = spots[i];
-              ctx.fillStyle = '#df4136';
+            for (const l of layers) {
+              ctx.fillStyle = l.c;
               ctx.beginPath();
-              ctx.arc(ax + sway * 0.6, ay, 5.5, 0, Math.PI * 2);
+              ctx.moveTo(sway * 0.6, l.y - l.h);
+              ctx.lineTo(-l.w + sway * 0.3, l.y);
+              ctx.lineTo(l.w + sway * 0.3, l.y);
+              ctx.closePath();
               ctx.fill();
-              ctx.fillStyle = '#ffaba3';
-              ctx.beginPath();
-              ctx.arc(ax - 1.6 + sway * 0.6, ay - 1.8, 1.8, 0, Math.PI * 2);
-              ctx.fill();
+            }
+          } else {
+            ctx.fillStyle = '#1f3f2b';
+            ctx.beginPath();
+            ctx.arc(-18 + sway * 0.5, -46, 23, 0, Math.PI * 2);
+            ctx.arc(18 + sway * 0.5, -44, 22, 0, Math.PI * 2);
+            ctx.arc(0 + sway * 0.7, -64, 27, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#2d5739';
+            ctx.beginPath();
+            ctx.arc(-12 + sway * 0.6, -54, 19, 0, Math.PI * 2);
+            ctx.arc(14 + sway * 0.6, -52, 18, 0, Math.PI * 2);
+            ctx.arc(2 + sway * 0.8, -68, 21, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#42704a';
+            ctx.beginPath();
+            ctx.arc(-5 + sway * 0.8, -72, 13, 0, Math.PI * 2);
+            ctx.fill();
+
+            if (withApples > 0) {
+              const spots = [[-14, -46], [12, -52], [0, -38]];
+              for (let i = 0; i < Math.min(withApples, spots.length); i++) {
+                const [ax, ay] = spots[i];
+                ctx.fillStyle = '#c4322b';
+                ctx.beginPath();
+                ctx.arc(ax + sway * 0.6, ay, 5.5, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#f29e96';
+                ctx.beginPath();
+                ctx.arc(ax - 1.6 + sway * 0.6, ay - 1.8, 1.8, 0, Math.PI * 2);
+                ctx.fill();
+              }
             }
           }
         }
@@ -1877,14 +1861,14 @@
       }
 
       function drawRock(rk) {
-        drawShadow(rk.x + 2, rk.y + 4, rk.r + 3, rk.r * 0.55, 0.22);
+        drawShadow(rk.x + 2, rk.y + 4, rk.r + 3, rk.r * 0.55, 0.3);
         ctx.save();
         ctx.translate(rk.x, rk.y);
-        ctx.fillStyle = '#7d857e';
+        ctx.fillStyle = '#4e5857';
         ctx.beginPath();
         ctx.ellipse(0, -4, rk.r, rk.r * 0.72, 0, 0, Math.PI * 2);
         ctx.fill();
-        ctx.fillStyle = '#9aa39b';
+        ctx.fillStyle = '#6c7a74';
         ctx.beginPath();
         ctx.ellipse(-3, -7, rk.r * 0.65, rk.r * 0.45, -0.2, 0, Math.PI * 2);
         ctx.fill();
@@ -1896,21 +1880,18 @@
         ctx.save();
         ctx.translate(signpost.x, signpost.y);
 
-        // Wooden post
-        ctx.fillStyle = '#6c472b';
+        ctx.fillStyle = '#5c3c24';
         ctx.fillRect(-4, -44, 8, 46);
 
-        // Angled signboard
-        ctx.fillStyle = '#c4925a';
-        ctx.strokeStyle = '#6c472b';
+        ctx.fillStyle = '#b5844e';
+        ctx.strokeStyle = '#5c3c24';
         ctx.lineWidth = 2;
         ctx.beginPath();
         ctx.roundRect(-24, -44, 48, 22, 5);
         ctx.fill();
         ctx.stroke();
 
-        // Carved lines representing the clue
-        ctx.fillStyle = '#5c3b20';
+        ctx.fillStyle = '#4d311a';
         ctx.fillRect(-16, -37, 32, 3);
         ctx.fillRect(-12, -30, 24, 3);
         ctx.restore();
@@ -1923,27 +1904,25 @@
           ? Math.sin(state.time * 55) * 4 * (state.puzzle.wrongShakeTimer / 0.45)
           : 0;
 
-        drawShadow(ws.x + 2, ws.y + 4, 22, 10, 0.26);
+        drawShadow(ws.x + 2, ws.y + 4, 22, 10, 0.3);
         ctx.save();
         ctx.translate(ws.x + shakeX, ws.y);
 
-        // Subtle aura when lit
         if (isLit) {
           const pulse = 0.75 + Math.sin(state.time * 4 + orderIndex) * 0.25;
-          const aura = ctx.createRadialGradient(0, -20, 4, 0, -20, 38);
-          aura.addColorStop(0, ws.color + '88');
+          const aura = ctx.createRadialGradient(0, -20, 4, 0, -20, 42);
+          aura.addColorStop(0, ws.color + '99');
           aura.addColorStop(1, ws.color + '00');
           ctx.fillStyle = aura;
           ctx.globalAlpha = pulse;
           ctx.beginPath();
-          ctx.arc(0, -20, 38, 0, Math.PI * 2);
+          ctx.arc(0, -20, 42, 0, Math.PI * 2);
           ctx.fill();
           ctx.globalAlpha = 1;
         }
 
-        // Standing carved monolith
-        ctx.fillStyle = isLit ? '#9ba89e' : '#7b857e';
-        ctx.strokeStyle = '#4c544e';
+        ctx.fillStyle = isLit ? '#89968e' : '#5e6964';
+        ctx.strokeStyle = '#38403d';
         ctx.lineWidth = 2;
         ctx.beginPath();
         ctx.moveTo(-16, 2);
@@ -1954,9 +1933,8 @@
         ctx.fill();
         ctx.stroke();
 
-        // Carved symbol
-        ctx.fillStyle = isLit ? ws.color : '#49524c';
-        ctx.strokeStyle = isLit ? '#fffbe6' : '#3d4540';
+        ctx.fillStyle = isLit ? ws.color : '#38403d';
+        ctx.strokeStyle = isLit ? '#fffbe6' : '#2c3330';
         ctx.lineWidth = 1.5;
 
         if (ws.symbol === 'leaf') {
@@ -1985,13 +1963,12 @@
         const fenceX = 888;
         ctx.save();
 
-        // Top & bottom split-rail wooden fences
         const drawFenceSection = (yStart, yEnd) => {
-          ctx.fillStyle = '#8b5e38';
+          ctx.fillStyle = '#6e4d30';
           ctx.fillRect(fenceX - 3, yStart, 6, yEnd - yStart);
           for (let py = yStart; py <= yEnd; py += 36) {
-            drawShadow(fenceX + 3, py + 4, 8, 4, 0.22);
-            ctx.fillStyle = '#6f4829';
+            drawShadow(fenceX + 3, py + 4, 8, 4, 0.28);
+            ctx.fillStyle = '#543820';
             ctx.beginPath();
             ctx.roundRect(fenceX - 6, py - 24, 12, 28, 3);
             ctx.fill();
@@ -2001,24 +1978,21 @@
         drawFenceSection(60, 208);
         drawFenceSection(346, 496);
 
-        // Swinging Trail Gate
         const openAngle = state.puzzle.gateOpenProgress * (Math.PI * 0.48);
         ctx.save();
         ctx.translate(fenceX, 212);
         ctx.rotate(-openAngle);
 
-        ctx.fillStyle = '#b47c47';
-        ctx.strokeStyle = '#5f3d21';
+        ctx.fillStyle = '#96683c';
+        ctx.strokeStyle = '#4d3119';
         ctx.lineWidth = 2;
-        // Gate vertical slats & crossbars
         ctx.beginPath();
         ctx.roundRect(-5, 0, 10, 128, 3);
         ctx.fill();
         ctx.stroke();
 
-        // Glowing golden lock emblem when closed
         if (!state.puzzle.solved) {
-          ctx.fillStyle = '#e7b044';
+          ctx.fillStyle = '#e0a93d';
           ctx.beginPath();
           ctx.arc(0, 64, 9, 0, Math.PI * 2);
           ctx.fill();
@@ -2026,10 +2000,9 @@
         }
         ctx.restore();
 
-        // Friendly east arrow shimmer once gate is open
         if (state.puzzle.solved) {
           const bob = Math.sin(state.time * 4) * 5;
-          ctx.fillStyle = 'rgba(255, 245, 200, 0.9)';
+          ctx.fillStyle = 'rgba(255, 240, 185, 0.92)';
           ctx.font = '700 22px Fredoka, sans-serif';
           ctx.textAlign = 'center';
           ctx.fillText('➔', 928 + bob, 282);
@@ -2041,23 +2014,21 @@
       function drawBarn() {
         const x = barn.x;
         const y = barn.y;
-        drawShadow(x + 6, y + 36, 94, 24, 0.24);
+        drawShadow(x + 6, y + 36, 94, 24, 0.3);
 
         ctx.save();
         ctx.translate(x, y);
 
-        // Red timber barn body
-        ctx.fillStyle = '#b94135';
-        ctx.strokeStyle = '#6d231b';
+        ctx.fillStyle = '#99372e';
+        ctx.strokeStyle = '#541d18';
         ctx.lineWidth = 2.5;
         ctx.beginPath();
         ctx.roundRect(-78, -52, 156, 86, 6);
         ctx.fill();
         ctx.stroke();
 
-        // White trim & double barn doors
-        ctx.fillStyle = '#8f2f25';
-        ctx.strokeStyle = '#f9f2e1';
+        ctx.fillStyle = '#752720';
+        ctx.strokeStyle = '#efe7d6';
         ctx.lineWidth = 3;
         ctx.fillRect(-34, -14, 68, 48);
         ctx.strokeRect(-34, -14, 68, 48);
@@ -2070,9 +2041,8 @@
         ctx.lineTo(0, 34);
         ctx.stroke();
 
-        // Gambrel roof
-        ctx.fillStyle = '#5c4132';
-        ctx.strokeStyle = '#3d2a20';
+        ctx.fillStyle = '#403835';
+        ctx.strokeStyle = '#262120';
         ctx.lineWidth = 2.5;
         ctx.beginPath();
         ctx.moveTo(-88, -48);
@@ -2084,9 +2054,8 @@
         ctx.fill();
         ctx.stroke();
 
-        // Loft window
-        ctx.fillStyle = '#2d2018';
-        ctx.strokeStyle = '#f9f2e1';
+        ctx.fillStyle = '#261c15';
+        ctx.strokeStyle = '#efe7d6';
         ctx.lineWidth = 2.5;
         ctx.fillRect(-13, -72, 26, 20);
         ctx.strokeRect(-13, -72, 26, 20);
@@ -2097,38 +2066,43 @@
       function drawFarmhouse() {
         const x = farmhouse.x;
         const y = farmhouse.y;
-        drawShadow(x + 8, y + 46, 118, 28, 0.25);
+        drawShadow(x + 8, y + 46, 118, 28, 0.34);
 
         ctx.save();
         ctx.translate(x, y);
 
-        // Chimney
-        ctx.fillStyle = '#9c5140';
-        ctx.strokeStyle = '#5d2c22';
+        ctx.fillStyle = '#733e34';
+        ctx.strokeStyle = '#3f1e18';
         ctx.lineWidth = 2;
         ctx.fillRect(48, -104, 24, 46);
         ctx.strokeRect(48, -104, 24, 46);
 
-        // Cozy cream-and-red farmhouse walls
-        ctx.fillStyle = '#faf0d7';
-        ctx.strokeStyle = '#8b6a4b';
+        // Classic Finnish red-ochre (punamulta) walls
+        ctx.fillStyle = '#9e3c32';
+        ctx.strokeStyle = '#541e19';
         ctx.lineWidth = 2.5;
         ctx.beginPath();
         ctx.roundRect(-98, -56, 196, 98, 6);
         ctx.fill();
         ctx.stroke();
 
+        // White corner boards (valkoiset nurkkalaudat)
+        ctx.fillStyle = '#efe7d6';
+        ctx.fillRect(-98, -54, 8, 94);
+        ctx.fillRect(90, -54, 8, 94);
+
         // Wooden porch deck
-        ctx.fillStyle = '#b48251';
-        ctx.strokeStyle = '#6c4829';
+        ctx.fillStyle = '#8c6440';
+        ctx.strokeStyle = '#4f3520';
         ctx.beginPath();
         ctx.roundRect(-54, 34, 108, 22, 4);
         ctx.fill();
         ctx.stroke();
 
-        // Warm front door
-        ctx.fillStyle = '#7e4829';
-        ctx.strokeStyle = '#4e2a16';
+        // Front door
+        ctx.fillStyle = '#613820';
+        ctx.strokeStyle = '#efe7d6';
+        ctx.lineWidth = 2.5;
         ctx.beginPath();
         ctx.roundRect(-18, -14, 36, 52, 5);
         ctx.fill();
@@ -2138,11 +2112,11 @@
         ctx.arc(10, 12, 3, 0, Math.PI * 2);
         ctx.fill();
 
-        // Glowing sunlit windows
+        // Warm glowing lantern-lit windows
         const drawWindow = (wx, wy) => {
-          ctx.fillStyle = '#ffe58c';
-          ctx.strokeStyle = '#7e4829';
-          ctx.lineWidth = 2.5;
+          ctx.fillStyle = '#ffd978';
+          ctx.strokeStyle = '#efe7d6';
+          ctx.lineWidth = 2.8;
           ctx.fillRect(wx, wy, 32, 28);
           ctx.strokeRect(wx, wy, 32, 28);
           ctx.beginPath();
@@ -2155,9 +2129,9 @@
         drawWindow(-74, -22);
         drawWindow(42, -22);
 
-        // Pitched terracotta red roof
-        ctx.fillStyle = '#c8503c';
-        ctx.strokeStyle = '#73291e';
+        // Dark slate-charcoal Nordic roof
+        ctx.fillStyle = '#3a3b42';
+        ctx.strokeStyle = '#222328';
         ctx.lineWidth = 2.5;
         ctx.beginPath();
         ctx.moveTo(-112, -52);
@@ -2170,25 +2144,22 @@
         ctx.restore();
       }
 
-      // Unified single-transform character renderer for Maya
       function drawGirl() {
         const bob = girl.moving ? Math.abs(Math.sin(girl.walkCycle)) * 3.5 : Math.sin(state.time * 2.5) * 0.8;
         const legSwing = girl.moving ? Math.sin(girl.walkCycle) * 5 : 0;
 
-        drawShadow(girl.x, girl.y + 4, 14, 6.5, 0.28);
+        drawShadow(girl.x, girl.y + 4, 14, 6.5, 0.3);
 
         ctx.save();
         ctx.translate(girl.x, girl.y - bob);
         ctx.scale(girl.facing, 1);
 
-        // Boots
         ctx.fillStyle = '#5c3b24';
         ctx.beginPath();
         ctx.ellipse(-4 + legSwing * 0.5, 2, 4, 3, 0, 0, Math.PI * 2);
         ctx.ellipse(4 - legSwing * 0.5, 2, 4, 3, 0, 0, Math.PI * 2);
         ctx.fill();
 
-        // Cozy forest-blue tunic dress
         ctx.fillStyle = '#4778a8';
         ctx.strokeStyle = '#2a4a6b';
         ctx.lineWidth = 1.6;
@@ -2201,7 +2172,6 @@
         ctx.fill();
         ctx.stroke();
 
-        // Warm red scarf
         ctx.fillStyle = '#d95345';
         ctx.beginPath();
         ctx.roundRect(-8, -22, 16, 6, 3);
@@ -2213,7 +2183,6 @@
         ctx.closePath();
         ctx.fill();
 
-        // Head
         ctx.fillStyle = '#f8d4b4';
         ctx.strokeStyle = '#a87c5d';
         ctx.lineWidth = 1.4;
@@ -2222,7 +2191,6 @@
         ctx.fill();
         ctx.stroke();
 
-        // Chestnut hair & ponytail
         ctx.fillStyle = '#6b3e26';
         ctx.beginPath();
         ctx.arc(-1, -32, 10.2, Math.PI * 0.9, Math.PI * 2.15);
@@ -2231,7 +2199,6 @@
         ctx.ellipse(-10, -28 + bob * 0.3, 4.5, 6.5, 0.35, 0, Math.PI * 2);
         ctx.fill();
 
-        // Eye & rosy cheek
         ctx.fillStyle = '#2d2018';
         ctx.beginPath();
         ctx.arc(4, -29, 1.6, 0, Math.PI * 2);
@@ -2244,7 +2211,6 @@
         ctx.restore();
       }
 
-      // Unified single-transform character renderer for Clover (strictly one horse per frame)
       function drawHorse() {
         const hop = horse.hopTimer > 0 ? Math.sin((horse.hopTimer / 0.45) * Math.PI) * 14 : 0;
         const bob = horse.moving ? Math.abs(Math.sin(horse.trotCycle)) * 3.2 : Math.sin(horse.grazePhase) * 0.8;
@@ -2252,13 +2218,12 @@
         const legB = horse.moving ? Math.sin(horse.trotCycle + Math.PI) * 7 : 0;
         const tailSwish = Math.sin(state.time * 4.2) * 3;
 
-        drawShadow(horse.x, horse.y + 5, 25, 10, 0.26);
+        drawShadow(horse.x, horse.y + 5, 25, 10, 0.3);
 
         ctx.save();
         ctx.translate(horse.x, horse.y - bob - hop);
         ctx.scale(horse.facing, 1);
 
-        // Far legs
         ctx.strokeStyle = '#6e4226';
         ctx.lineWidth = 4.5;
         ctx.lineCap = 'round';
@@ -2269,7 +2234,6 @@
         ctx.lineTo(11 + legA * 0.6, 3);
         ctx.stroke();
 
-        // Flowing dark chestnut tail
         ctx.strokeStyle = '#472816';
         ctx.lineWidth = 5;
         ctx.beginPath();
@@ -2277,7 +2241,6 @@
         ctx.quadraticCurveTo(-29, -15 + tailSwish * 0.5, -26 + tailSwish, -4);
         ctx.stroke();
 
-        // Warm chestnut body
         ctx.fillStyle = '#9c5b34';
         ctx.strokeStyle = '#5c331b';
         ctx.lineWidth = 1.8;
@@ -2286,15 +2249,13 @@
         ctx.fill();
         ctx.stroke();
 
-        // Cozy woven saddle blanket
-        ctx.fillStyle = '#d95d4c';
+        ctx.fillStyle = '#c44b3d';
         ctx.beginPath();
         ctx.roundRect(-8, -28, 15, 13, 4);
         ctx.fill();
-        ctx.fillStyle = '#f6d57a';
+        ctx.fillStyle = '#e8c468';
         ctx.fillRect(-8, -19, 15, 2.5);
 
-        // Near legs
         ctx.strokeStyle = '#8b4e2b';
         ctx.lineWidth = 5;
         ctx.beginPath();
@@ -2304,7 +2265,6 @@
         ctx.lineTo(13 + legB * 0.7, 4);
         ctx.stroke();
 
-        // Neck & head
         ctx.fillStyle = '#9c5b34';
         ctx.strokeStyle = '#5c331b';
         ctx.lineWidth = 1.8;
@@ -2317,7 +2277,6 @@
         ctx.fill();
         ctx.stroke();
 
-        // Mane
         ctx.strokeStyle = '#472816';
         ctx.lineWidth = 4;
         ctx.beginPath();
@@ -2325,20 +2284,17 @@
         ctx.lineTo(8, -25);
         ctx.stroke();
 
-        // Snout & head
         ctx.fillStyle = '#a8643a';
         ctx.beginPath();
         ctx.ellipse(23, -36, 9.5, 6.2, 0.25, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
 
-        // Soft white muzzle blaze
         ctx.fillStyle = '#f8ebd2';
         ctx.beginPath();
         ctx.ellipse(30, -34, 3.2, 3.6, 0.2, 0, Math.PI * 2);
         ctx.fill();
 
-        // Perky ear
         ctx.fillStyle = '#8a4c28';
         ctx.beginPath();
         ctx.moveTo(17, -41);
@@ -2347,7 +2303,6 @@
         ctx.closePath();
         ctx.fill();
 
-        // Gentle eye
         ctx.fillStyle = '#241710';
         ctx.beginPath();
         ctx.arc(23, -37.5, 1.7, 0, Math.PI * 2);
@@ -2368,15 +2323,15 @@
         const pw = tw + 22;
         const ph = 26;
 
-        ctx.fillStyle = 'rgba(251, 244, 226, 0.96)';
-        ctx.strokeStyle = '#c4965b';
+        ctx.fillStyle = 'rgba(244, 236, 220, 0.96)';
+        ctx.strokeStyle = '#a88454';
         ctx.lineWidth = 2;
         ctx.beginPath();
         ctx.roundRect(bx - pw / 2, by - ph / 2, pw, ph, 999);
         ctx.fill();
         ctx.stroke();
 
-        ctx.fillStyle = '#4c321d';
+        ctx.fillStyle = '#3d2817';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText(text, bx, by + 0.5);
@@ -2385,7 +2340,6 @@
 
       // Main Y-depth-sorted render pass
       function render() {
-        // Clear the entire canvas cleanly once per frame
         ctx.clearRect(0, 0, canvas.width, canvas.height);
 
         const scaleX = canvas.width / WORLD_W;
@@ -2405,7 +2359,7 @@
         if (state.clickRipple) {
           const prog = state.clickRipple.t / 0.45;
           ctx.save();
-          ctx.strokeStyle = `rgba(255, 248, 220, ${(1 - prog) * 0.85})`;
+          ctx.strokeStyle = `rgba(244, 236, 220, ${(1 - prog) * 0.85})`;
           ctx.lineWidth = 2.5;
           ctx.beginPath();
           ctx.ellipse(state.clickRipple.x, state.clickRipple.y, 8 + prog * 18, 4 + prog * 9, 0, 0, Math.PI * 2);
@@ -2427,11 +2381,11 @@
           woodsRocks.forEach(rk => {
             drawables.push({ y: rk.y, draw: () => drawRock(rk) });
           });
-          drawables.push({ y: signpost.y, draw: drawSignpost });
           waystones.forEach(ws => {
             drawables.push({ y: ws.y, draw: () => drawWaystone(ws) });
           });
-          drawables.push({ y: 340, draw: drawWoodsGateAndFence });
+          drawables.push({ y: signpost.y, draw: drawSignpost });
+          drawables.push({ y: 278, draw: drawWoodsGateAndFence });
         } else {
           farmTrees.forEach(t => {
             drawables.push({ y: t.y, draw: () => drawTree(t.x, t.y, t.scale, t.type) });
@@ -2440,38 +2394,77 @@
           drawables.push({ y: farmhouse.y + 42, draw: drawFarmhouse });
         }
 
-        // Characters (strictly one draw entry each per frame)
+        // Strictly one girl and one horse per frame
         drawables.push({ y: girl.y, draw: drawGirl });
         drawables.push({ y: horse.y, draw: drawHorse });
 
-        // Sort back-to-front by ground-contact Y
         drawables.sort((a, b) => a.y - b.y);
-        for (let i = 0; i < drawables.length; i++) {
-          drawables[i].draw();
+        for (const item of drawables) {
+          item.draw();
         }
 
-        // 3. Chimney smoke (Home Farm)
+        // 3. Chimney Smoke (Kotitila)
         if (state.room === 1) {
+          ctx.save();
           for (const p of state.smokePuffs) {
-            const alpha = (1 - p.life / p.maxLife) * 0.45;
-            ctx.fillStyle = `rgba(255, 252, 245, ${alpha})`;
+            const alpha = (1 - p.life / p.maxLife) * 0.42;
+            ctx.fillStyle = `rgba(235, 236, 232, ${alpha})`;
             ctx.beginPath();
             ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
             ctx.fill();
           }
+          ctx.restore();
         }
 
-        // 4. Warm sunlit shafts & floating motes
+        // 4. Nordic twilight atmosphere, drifting mist & lantern glow
         ctx.save();
-        const beamGrad = ctx.createLinearGradient(0, 0, WORLD_W * 0.6, WORLD_H);
-        beamGrad.addColorStop(0, 'rgba(255, 244, 195, 0.14)');
-        beamGrad.addColorStop(1, 'rgba(255, 244, 195, 0)');
-        ctx.fillStyle = beamGrad;
+        if (state.room === 0) {
+          ctx.fillStyle = 'rgba(18, 34, 48, 0.22)';
+          ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+
+          for (let i = 0; i < 4; i++) {
+            const mx = ((state.time * (14 + i * 3) + i * 260) % (WORLD_W + 320)) - 160;
+            const my = 150 + i * 95 + Math.sin(state.time * 0.7 + i) * 14;
+            const mistGrad = ctx.createRadialGradient(mx, my, 10, mx, my, 145);
+            mistGrad.addColorStop(0, 'rgba(195, 218, 224, 0.14)');
+            mistGrad.addColorStop(1, 'rgba(195, 218, 224, 0)');
+            ctx.fillStyle = mistGrad;
+            ctx.beginPath();
+            ctx.ellipse(mx, my, 165, 52, 0, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        } else {
+          ctx.fillStyle = 'rgba(16, 26, 40, 0.16)';
+          ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+
+          const warmGlow = ctx.createRadialGradient(
+            farmhouse.x, farmhouse.y + 10, 18,
+            farmhouse.x, farmhouse.y + 10, 210
+          );
+          warmGlow.addColorStop(0, 'rgba(255, 206, 112, 0.24)');
+          warmGlow.addColorStop(1, 'rgba(255, 206, 112, 0)');
+          ctx.fillStyle = warmGlow;
+          ctx.beginPath();
+          ctx.arc(farmhouse.x, farmhouse.y + 10, 210, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Subtle dark Fennoskandian twilight vignette
+        const vig = ctx.createRadialGradient(
+          WORLD_W * 0.5, WORLD_H * 0.5, WORLD_H * 0.34,
+          WORLD_W * 0.5, WORLD_H * 0.5, WORLD_W * 0.64
+        );
+        vig.addColorStop(0, 'rgba(10, 18, 20, 0)');
+        vig.addColorStop(1, 'rgba(8, 15, 18, 0.42)');
+        ctx.fillStyle = vig;
         ctx.fillRect(0, 0, WORLD_W, WORLD_H);
 
+        // Pale forest wisps / evening motes
         for (const m of state.motes) {
-          const alpha = 0.25 + Math.sin(state.time * 2 + m.phase) * 0.2;
-          ctx.fillStyle = `rgba(255, 248, 205, ${alpha})`;
+          const alpha = 0.22 + Math.sin(state.time * 2 + m.phase) * 0.18;
+          ctx.fillStyle = state.room === 0
+            ? `rgba(195, 228, 232, ${alpha})`
+            : `rgba(255, 226, 158, ${alpha})`;
           ctx.beginPath();
           ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
           ctx.fill();
@@ -2506,7 +2499,7 @@
 
         // 7. Room Transition Fade Overlay
         if (state.transition.active && state.transition.alpha > 0) {
-          ctx.fillStyle = `rgba(21, 32, 25, ${state.transition.alpha})`;
+          ctx.fillStyle = `rgba(14, 22, 20, ${state.transition.alpha})`;
           ctx.fillRect(0, 0, WORLD_W, WORLD_H);
         }
 
@@ -2548,7 +2541,6 @@
         const wx = ((e.clientX - rect.left) / rect.width) * WORLD_W;
         const wy = ((e.clientY - rect.top) / rect.height) * WORLD_H;
 
-        // Check if user tapped/clicked an interactable object
         const items = getInteractables();
         let clickedObj = null;
         for (const it of items) {
