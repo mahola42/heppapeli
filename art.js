@@ -1691,4 +1691,230 @@
     }
     ctx.restore();
   };
+
+  art.drawStableMouse = function (ctx) {
+    const m = K.stableMouse;
+    if (!m.active) return;
+
+    ctx.save();
+    const bob = m.phase === 'pause' ? 0 : Math.abs(Math.sin(m.walkTime * 2.2)) * 2.5;
+    ctx.translate(m.x, m.y - bob);
+    ctx.scale(m.facing * 1.25, 1.25);
+
+    // Shadow
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.25)';
+    ctx.beginPath();
+    ctx.ellipse(0, bob + 2.5, 11, 3.8, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Long trailing pink tail
+    ctx.strokeStyle = '#c89b96';
+    ctx.lineWidth = 1.8;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-9, -3);
+    ctx.quadraticCurveTo(-17, -2 + Math.sin(K.state.time * 14) * 3, -23, -5);
+    ctx.stroke();
+
+    // Plump mouse body
+    ctx.fillStyle = '#7e766e';
+    ctx.beginPath();
+    ctx.ellipse(0, -4.5, 9.5, 5.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Pointed snout
+    ctx.beginPath();
+    ctx.ellipse(8.5, -4, 4.5, 3.2, 0.15, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Round ear
+    ctx.fillStyle = '#6f6760';
+    ctx.beginPath();
+    ctx.arc(4.5, -9, 3.6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#d8a6a0';
+    ctx.beginPath();
+    ctx.arc(4.7, -9, 2.0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Tiny dark eye & pink nose
+    ctx.fillStyle = '#181412';
+    ctx.beginPath();
+    ctx.arc(8.5, -5.2, 1.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#e0a29d';
+    ctx.beginPath();
+    ctx.arc(12.6, -3.8, 1.3, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+  };
+
+  art.drawStableCat = function (ctx) {
+    const c = K.stableCat;
+    ctx.save();
+
+    const isStalking = c.mode === 'stalk';
+    const isPouncing = c.mode === 'pounce';
+    const isWalking = c.mode === 'wander' || isStalking;
+    const isHappy = c.petTimer > 0;
+
+    let hop = 0;
+    if (isPouncing) {
+      const t = 1 - c.pounceTimer / c.pounceDur;
+      hop = Math.sin(K.clamp(t, 0, 1) * Math.PI) * 28;
+    } else if (isHappy && c.petTimer > 1.15) {
+      hop = Math.sin(((c.petTimer - 1.15) / 0.45) * Math.PI) * 9;
+    }
+
+    const crouch = isStalking ? 5.5 : 0;
+    const scale = 1.35;
+
+    ctx.translate(c.x, c.y - hop);
+    ctx.scale(c.facing * scale, scale);
+
+    // Ground shadow
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
+    ctx.beginPath();
+    ctx.ellipse(0, hop / scale + 4, isStalking ? 22 : 18, 6.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Tail (upright curved sway normally; low & rapidly twitching when stalking)
+    ctx.strokeStyle = '#c47232';
+    ctx.lineWidth = 4.2;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    if (isStalking) {
+      const twitch = Math.sin(c.tailPhase * 3.4) * 5;
+      ctx.moveTo(-14, -9 + crouch);
+      ctx.quadraticCurveTo(-24, -7 + crouch, -30, -11 + crouch + twitch);
+    } else {
+      const sway = Math.sin(c.tailPhase) * 4.5;
+      ctx.moveTo(-13, -13);
+      ctx.quadraticCurveTo(-24, -22, -20 + sway, -31);
+    }
+    ctx.stroke();
+
+    // Legs / paws
+    const stride = isWalking ? Math.sin(c.walkTime) * (isStalking ? 3.5 : 4.5) : 0;
+    ctx.strokeStyle = '#b9692b';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    if (isPouncing) {
+      ctx.moveTo(-10, -8); ctx.lineTo(-16, 1);
+      ctx.moveTo(-5, -8); ctx.lineTo(-10, 2);
+      ctx.moveTo(8, -10); ctx.lineTo(18, -3);
+      ctx.moveTo(11, -10); ctx.lineTo(20, -6);
+    } else {
+      ctx.moveTo(-10, -10 + crouch); ctx.lineTo(-10 - stride, 3);
+      ctx.moveTo(-4, -10 + crouch); ctx.lineTo(-4 + stride, 3);
+      ctx.moveTo(7, -10 + crouch); ctx.lineTo(7 + stride, 3);
+      ctx.moveTo(12, -10 + crouch); ctx.lineTo(12 - stride, 3);
+    }
+    ctx.stroke();
+
+    // Cream white paws
+    if (!isPouncing) {
+      ctx.fillStyle = '#f5ead6';
+      ctx.beginPath();
+      ctx.arc(-10 - stride, 3.2, 2.2, 0, Math.PI * 2);
+      ctx.arc(-4 + stride, 3.2, 2.2, 0, Math.PI * 2);
+      ctx.arc(7 + stride, 3.2, 2.2, 0, Math.PI * 2);
+      ctx.arc(12 - stride, 3.2, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Body (warm Finnish ginger tabby)
+    ctx.fillStyle = '#d4823b';
+    ctx.beginPath();
+    ctx.ellipse(0, -13 + crouch, isStalking ? 17 : 15, isStalking ? 7.5 : 9.5, isPouncing ? -0.18 : 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Cream chest fluff
+    ctx.fillStyle = '#f3e7d0';
+    ctx.beginPath();
+    ctx.ellipse(10, -12 + crouch, 5.5, 5.5, 0.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Tabby stripes on back
+    ctx.strokeStyle = '#99501c';
+    ctx.lineWidth = 2.2;
+    for (const sx of [-7, -2, 3]) {
+      ctx.beginPath();
+      ctx.moveTo(sx, -20 + crouch);
+      ctx.lineTo(sx - 1.5, -13 + crouch);
+      ctx.stroke();
+    }
+
+    // Head
+    const headX = isStalking ? 17 : 14;
+    const headY = isStalking ? -14 + crouch : -22;
+    ctx.fillStyle = '#d98840';
+    ctx.beginPath();
+    ctx.arc(headX, headY, 8.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Pointed cat ears
+    ctx.fillStyle = '#c47232';
+    ctx.beginPath();
+    ctx.moveTo(headX - 6, headY - 5);
+    ctx.lineTo(headX - 4, headY - 14);
+    ctx.lineTo(headX + 1, headY - 7);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.moveTo(headX + 1, headY - 7);
+    ctx.lineTo(headX + 5, headY - 14);
+    ctx.lineTo(headX + 7, headY - 5);
+    ctx.closePath();
+    ctx.fill();
+
+    // Soft pink inner ear
+    ctx.fillStyle = '#ebb0a6';
+    ctx.beginPath();
+    ctx.moveTo(headX + 2.5, headY - 7.5);
+    ctx.lineTo(headX + 4.8, headY - 11.8);
+    ctx.lineTo(headX + 5.8, headY - 6.5);
+    ctx.closePath();
+    ctx.fill();
+
+    // Cream muzzle & pink nose
+    ctx.fillStyle = '#f5ead6';
+    ctx.beginPath();
+    ctx.ellipse(headX + 5.5, headY + 2.2, 3.8, 2.7, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#e3948b';
+    ctx.beginPath();
+    ctx.arc(headX + 8.2, headY + 1.2, 1.4, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Eyes (happy closed arcs when petted, bright alert green eyes otherwise)
+    if (isHappy) {
+      ctx.strokeStyle = '#241a14';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(headX + 3.5, headY - 1, 2.3, Math.PI * 1.1, Math.PI * 1.9);
+      ctx.stroke();
+    } else {
+      ctx.fillStyle = '#84cf65';
+      ctx.beginPath();
+      ctx.arc(headX + 3.8, headY - 1.5, isStalking ? 2.6 : 2.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#181410';
+      ctx.beginPath();
+      ctx.ellipse(headX + 4.3, headY - 1.5, isStalking ? 1.4 : 0.9, 1.7, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Delicate whiskers
+    ctx.strokeStyle = 'rgba(248, 240, 224, 0.72)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(headX + 6, headY + 2); ctx.lineTo(headX + 13, headY + 0.8);
+    ctx.moveTo(headX + 6, headY + 3); ctx.lineTo(headX + 13, headY + 3.8);
+    ctx.stroke();
+
+    ctx.restore();
+  };
 })();

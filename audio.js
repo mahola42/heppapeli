@@ -97,6 +97,16 @@
       this.tone(480, 0.15, 'triangle', 0.06, 0.11, 340);
     }
 
+    playCatMeow() {
+      this.tone(540, 0.11, 'triangle', 0.06, 0, 740);
+      this.tone(720, 0.18, 'sine', 0.055, 0.09, 460);
+    }
+
+    playMouseSqueak() {
+      this.tone(1180, 0.05, 'sine', 0.025, 0, 1520);
+      this.tone(1340, 0.05, 'sine', 0.02, 0.06, 1080);
+    }
+
     playVictory() {
       const melody = [392, 493.88, 587.33, 659.25, 783.99];
       melody.forEach((n, i) => {

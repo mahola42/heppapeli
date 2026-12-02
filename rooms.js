@@ -263,6 +263,55 @@
     }
   };
 
+  K.stableCat = {
+    name: 'Mauku',
+    x: 365,
+    y: 505,
+    facing: 1,
+    mode: 'idle', // 'idle', 'wander', 'stalk', 'pounce'
+    walkTime: 0,
+    tailPhase: 0,
+    waitTimer: 2.0,
+    petTimer: 0,
+    petCount: 0,
+    pounceTimer: 0,
+    pounceDur: 0.42,
+    pounceStartX: 365,
+    pounceStartY: 505,
+    pounceDestX: 365,
+    pounceDestY: 505,
+    targetX: 365,
+    targetY: 505,
+    spots: [
+      { x: 310, y: 505 },
+      { x: 465, y: 455 },
+      { x: 640, y: 435 },
+      { x: 855, y: 465 },
+      { x: 960, y: 555 },
+      { x: 410, y: 575 }
+    ]
+  };
+
+  K.stableMouse = {
+    active: false,
+    phase: 'hidden', // 'hidden', 'scurry', 'pause', 'flee'
+    x: 235,
+    y: 495,
+    facing: 1,
+    walkTime: 0,
+    spawnTimer: 6.5,
+    timer: 0,
+    targetX: 480,
+    targetY: 480,
+    holeX: 230,
+    holeY: 495,
+    holes: [
+      { x: 230, y: 495 },
+      { x: 1002, y: 572 },
+      { x: 790, y: 418 }
+    ]
+  };
+
   // --- Soft Mist Clouds ---
   K.mistClouds = [];
   for (let i = 0; i < 12; i++) {

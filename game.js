@@ -325,6 +325,7 @@
       list.push({ id: 'barn', x: K.barn.x, y: K.barn.y + 82, r: 96, label: 'Mene talliin' });
     } else if (state.room === 3) {
       list.push({ id: 'stableExit', x: K.stable.exitDoor.x, y: K.stable.exitDoor.y - 12, r: 105, label: 'Ulos pihalle' });
+      list.push({ id: 'mauku', x: K.stableCat.x, y: K.stableCat.y, r: 95, label: 'Silitä Maukua' });
     }
 
     list.push({
@@ -526,6 +527,28 @@
     if (id === 'stableExit') {
       sound.playPop(false);
       startTransition(2, K.barn.x, K.barn.y + 94);
+      return;
+    }
+    if (id === 'mauku') {
+      const cat = K.stableCat;
+      const wasStalking = cat.mode === 'stalk' || cat.mode === 'pounce';
+      cat.petTimer = 1.6;
+      cat.petCount++;
+      sound.playCatMeow();
+      spawnParticles(cat.x, cat.y - 42, '#f497a9', 7, 'heart');
+      if (wasStalking) {
+        showDialogue(
+          'Mauku',
+          'Miu! Mauku kehrää tyytyväisenä silitellessäsi sitä, mutta pitää silti silmäkulmallaan tarkasti vahtia tallihiirestä.'
+        );
+      } else {
+        const lines = [
+          'Miuu! Mauku puskee kättäsi ja kehrää kovaan ääneen. Tallikissa tuntuu pitävän seurasta.',
+          'Krrr... Mauku kiehnää saappaasi ympärillä ja heiluttaa raidallista häntäänsä tyytyväisenä.',
+          'Mauku siristää vihreitä silmiään onnellisena. Yksikään hiiri ei uskalla kauralaarille sen vahtiessa!'
+        ];
+        showDialogue('Mauku', lines[(cat.petCount - 1) % lines.length]);
+      }
     }
   }
 
@@ -897,6 +920,139 @@
       }
     }
 
+    if (state.room === 3) {
+      const cat = K.stableCat;
+      const mouse = K.stableMouse;
+      const b = K.stable.bounds;
+
+      // Update barn mouse (spawns periodically, scurries, and flees back to a hole)
+      if (!mouse.active) {
+        mouse.spawnTimer -= dt;
+        if (mouse.spawnTimer <= 0) {
+          const farHoles = mouse.holes.filter((h) => dist(h.x, h.y, cat.x, cat.y) > 190);
+          const pool = farHoles.length > 0 ? farHoles : mouse.holes;
+          const hole = pool[Math.floor(Math.random() * pool.length)];
+          mouse.holeX = hole.x;
+          mouse.holeY = hole.y;
+          mouse.x = hole.x;
+          mouse.y = hole.y;
+          mouse.targetX = clamp(320 + Math.random() * 620, b.left + 40, b.right - 60);
+          mouse.targetY = clamp(425 + Math.random() * 145, 420, b.bottom - 35);
+          mouse.facing = mouse.targetX >= mouse.x ? 1 : -1;
+          mouse.phase = 'scurry';
+          mouse.timer = 2.0 + Math.random() * 2.0;
+          mouse.active = true;
+        }
+      } else {
+        if (mouse.phase !== 'flee' && dist(girl.x, girl.y, mouse.x, mouse.y) < 88) {
+          mouse.phase = 'flee';
+          sound.playMouseSqueak();
+        }
+        if (mouse.phase === 'scurry') {
+          const dx = mouse.targetX - mouse.x;
+          const dy = mouse.targetY - mouse.y;
+          const d = Math.hypot(dx, dy);
+          if (d > 8) {
+            mouse.x += (dx / d) * 105 * dt;
+            mouse.y += (dy / d) * 105 * dt;
+            mouse.walkTime += dt * 12;
+            if (Math.abs(dx) > 2) mouse.facing = dx > 0 ? 1 : -1;
+          } else {
+            mouse.phase = 'pause';
+            mouse.timer = 1.4 + Math.random() * 1.6;
+          }
+        } else if (mouse.phase === 'pause') {
+          mouse.timer -= dt;
+          if (mouse.timer <= 0) {
+            if (Math.random() < 0.55) {
+              mouse.targetX = clamp(mouse.x + (Math.random() - 0.5) * 260, b.left + 40, b.right - 60);
+              mouse.targetY = clamp(mouse.y + (Math.random() - 0.5) * 110, 420, b.bottom - 35);
+              mouse.phase = 'scurry';
+            } else {
+              mouse.phase = 'flee';
+            }
+          }
+        } else if (mouse.phase === 'flee') {
+          const dx = mouse.holeX - mouse.x;
+          const dy = mouse.holeY - mouse.y;
+          const d = Math.hypot(dx, dy);
+          if (d > 10) {
+            mouse.x += (dx / d) * 220 * dt;
+            mouse.y += (dy / d) * 220 * dt;
+            mouse.walkTime += dt * 20;
+            if (Math.abs(dx) > 2) mouse.facing = dx > 0 ? 1 : -1;
+          } else {
+            mouse.active = false;
+            mouse.phase = 'hidden';
+            mouse.spawnTimer = 8.0 + Math.random() * 7.0;
+          }
+        }
+      }
+
+      // Update Mauku the stable cat
+      cat.tailPhase += dt * 3.6;
+      if (cat.petTimer > 0) cat.petTimer = Math.max(0, cat.petTimer - dt);
+
+      if (cat.mode === 'pounce') {
+        cat.pounceTimer = Math.max(0, cat.pounceTimer - dt);
+        const t = 1 - cat.pounceTimer / cat.pounceDur;
+        cat.x = cat.pounceStartX + (cat.pounceDestX - cat.pounceStartX) * t;
+        cat.y = cat.pounceStartY + (cat.pounceDestY - cat.pounceStartY) * t;
+        if (cat.pounceTimer <= 0) {
+          cat.mode = 'idle';
+          cat.waitTimer = 1.6;
+          spawnParticles(cat.x, cat.y, '#d6b66f', 5);
+        }
+      } else if (mouse.active && mouse.phase !== 'flee' && cat.petTimer <= 0) {
+        cat.mode = 'stalk';
+        const dx = mouse.x - cat.x;
+        const dy = mouse.y - cat.y;
+        const d = Math.hypot(dx, dy);
+        if (Math.abs(dx) > 2) cat.facing = dx > 0 ? 1 : -1;
+        if (d <= 96) {
+          cat.mode = 'pounce';
+          cat.pounceTimer = cat.pounceDur;
+          cat.pounceStartX = cat.x;
+          cat.pounceStartY = cat.y;
+          const leap = Math.min(76, d * 0.85);
+          cat.pounceDestX = clamp(cat.x + (dx / Math.max(1, d)) * leap, b.left + 20, b.right - 35);
+          cat.pounceDestY = clamp(cat.y + (dy / Math.max(1, d)) * leap, 415, b.bottom - 20);
+          mouse.phase = 'flee';
+          sound.playMouseSqueak();
+        } else {
+          cat.x = clamp(cat.x + (dx / d) * 56 * dt, b.left + 20, b.right - 35);
+          cat.y = clamp(cat.y + (dy / d) * 56 * dt, 415, b.bottom - 20);
+          cat.walkTime += dt * 5.8;
+        }
+      } else if (cat.mode === 'stalk') {
+        cat.mode = 'idle';
+        cat.waitTimer = 1.4;
+      } else if (cat.petTimer > 0) {
+        cat.mode = 'idle';
+      } else if (cat.mode === 'idle') {
+        cat.waitTimer -= dt;
+        if (cat.waitTimer <= 0) {
+          const spot = cat.spots[Math.floor(Math.random() * cat.spots.length)];
+          cat.targetX = spot.x;
+          cat.targetY = spot.y;
+          cat.mode = 'wander';
+        }
+      } else if (cat.mode === 'wander') {
+        const dx = cat.targetX - cat.x;
+        const dy = cat.targetY - cat.y;
+        const d = Math.hypot(dx, dy);
+        if (d > 8) {
+          cat.x += (dx / d) * 72 * dt;
+          cat.y += (dy / d) * 72 * dt;
+          cat.walkTime += dt * 8.5;
+          if (Math.abs(dx) > 3) cat.facing = dx > 0 ? 1 : -1;
+        } else {
+          cat.mode = 'idle';
+          cat.waitTimer = 2.5 + Math.random() * 3.0;
+        }
+      }
+    }
+
     if (state.room === 0 && state.swampPathOpen && girl.x > K.WORLD_W - 62) {
       startTransition(1, 110, 465);
     } else if (state.room === 1 && girl.x < 58) {
@@ -977,6 +1133,10 @@
       drawList.push({ y: K.stable.props.oatChest.y + 16, fn: () => art.drawStableOatChest(ctx) });
       drawList.push({ y: K.stable.props.waterStation.y + 14, fn: () => art.drawStableWaterStation(ctx) });
       drawList.push({ y: K.stable.props.hayPile.y + 12, fn: () => art.drawStableHayPile(ctx) });
+      if (K.stableMouse.active) {
+        drawList.push({ y: K.stableMouse.y, fn: () => art.drawStableMouse(ctx) });
+      }
+      drawList.push({ y: K.stableCat.y, fn: () => art.drawStableCat(ctx) });
     }
 
     const charScale = getCharScale();
@@ -1031,7 +1191,7 @@
     if (!state.dialogueOpen && !state.menuOpen && !victoryOverlay.classList.contains('open') && !state.transition.active) {
       const nearest = getNearestInteractable();
       if (nearest) {
-        const yOff = state.room === 3 ? (nearest.id === 'horse' ? 118 : 54) : 78;
+        const yOff = state.room === 3 ? (nearest.id === 'horse' ? 118 : (nearest.id === 'mauku' ? 68 : 54)) : 78;
         art.drawPromptBubble(ctx, nearest.x, nearest.y, nearest.label, yOff);
       }
     }
