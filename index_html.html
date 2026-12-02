@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Tyttö ja hevonen — Kotipolku</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app">
+    <div id="stage">
+      <canvas id="game" width="960" height="540"></canvas>
+
+      <!-- Top HUD -->
+      <div id="hud-top" class="hidden">
+        <div class="hud-left">
+          <div class="room-pill">
+            <div id="room-title">Usvainen suo</div>
+            <div id="objective-text">Auta loukkaantunutta peuranvasaa löytämällä yrtit, keppi ja nauha.</div>
+          </div>
+          <div class="inventory-row">
+            <div class="inv-pill" id="inv-herbs">🌿 Parantavat yrtit</div>
+            <div class="inv-pill" id="inv-stick">🪵 Tukeva keppi</div>
+            <div class="inv-pill" id="inv-ribbon">🎀 Pellavanauha</div>
+            <div class="inv-pill" id="inv-apple">🍎 Punainen omena</div>
+          </div>
+        </div>
+
+        <div class="hud-right">
+          <button class="hud-btn" id="ride-btn" type="button" title="Nouse Apilan selkään tai laskeudu (R)">
+            <span id="ride-icon">🐎</span>
+            <span id="ride-label">Ratsasta (R)</span>
+          </button>
+          <button class="hud-btn" id="mute-btn" type="button" title="Äänet päälle / pois">
+            <span id="mute-icon">🔊</span>
+            <span id="mute-label">Äänet päällä</span>
+          </button>
+          <button class="hud-btn" id="menu-btn" type="button" title="Avaa valikko (Esc)">
+            <span>☰</span>
+            <span>Valikko</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Dialogue Box -->
+      <div id="dialogue-box" role="status" aria-live="polite">
+        <div class="dialogue-header">
+          <span id="dialogue-speaker">Opaskyltti</span>
+          <button id="dialogue-close" type="button">Sulje</button>
+        </div>
+        <p id="dialogue-text"></p>
+      </div>
+
+      <!-- Controls Hint -->
+      <div class="controls-bar hidden" id="controls-bar">
+        WASD / Nuolet tai klikkaa liikkuaksesi • E / Välilyönti: Tutki • R: Ratsasta / Laskeudu • Esc: Valikko
+      </div>
+
+      <!-- Victory Overlay -->
+      <div id="victory-overlay" role="dialog" aria-modal="true" aria-labelledby="victory-title">
+        <div class="victory-card">
+          <div class="victory-badge">Seikkailu suoritettu</div>
+          <h2 id="victory-title">Tervetuloa kotiin!</h2>
+          <p>
+            Selvisit usvaisen suon yli emopeuran johdatuksella, ratkaisit Kuiskaavan korven tietokivet ja toit Apilan turvallisesti takaisin lämpimän punamultatalon pihaan.
+          </p>
+          <div class="victory-actions">
+            <button class="btn-primary" id="btn-play-again" type="button">Pelaa uudelleen</button>
+            <button class="btn-secondary" id="btn-keep-exploring" type="button">Jatka tutkimista</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pause / Game Menu Overlay -->
+      <div id="menu-overlay" role="dialog" aria-modal="true" aria-labelledby="menu-title">
+        <div class="menu-card">
+          <h2 id="menu-title">Valikko</h2>
+          <div class="menu-actions">
+            <button class="btn-primary" id="btn-menu-resume" type="button">Jatka peliä</button>
+            <button class="btn-secondary" id="btn-menu-restart" type="button">Aloita alusta</button>
+            <button class="btn-secondary" id="btn-menu-title" type="button">Alkuvalikko</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts loaded in dependency order (works both via local file:// and GitHub Pages) -->
+  <script src="audio.js"></script>
+  <script src="rooms.js"></script>
+  <script src="art.js"></script>
+  <script src="startscreen.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
