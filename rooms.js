@@ -2,8 +2,8 @@
 (function () {
   const K = (window.Kotipolku = window.Kotipolku || {});
 
-  K.VIEW_W = 960;
-  K.VIEW_H = 540;
+  K.VIEW_W = 1280;
+  K.VIEW_H = 720;
   K.WORLD_W = 1600;
   K.WORLD_H = 900;
 
