@@ -10,7 +10,7 @@
   // --- Shared Game State ---
   K.state = {
     started: false,
-    room: 0, // 0: Usvainen suo, 1: Kuiskaava korpi, 2: Kotitila
+    room: 0, // 0: Usvainen suo, 1: Kuiskaava korpi, 2: Kotitila, 3: Kotitalli
     time: 0,
     hasHerbs: false,
     hasStick: false,
@@ -241,6 +241,28 @@
     { x: 540, y: 365, c: '#e88b7a' }
   ];
 
+  // --- Room 3: Kotitalli (1700s Finnish Stable Interior) ---
+  K.stable = {
+    charScale: 1.65,
+    spawnX: 640,
+    spawnY: 545,
+    exitDoor: { x: 640, y: 646, halfW: 92 },
+    bounds: { left: 222, right: 1058, top: 268, bottom: 622 },
+    pilttuut: [
+      { id: 'pilttuu-1', index: 1, name: 'Apilan pilttuu', x1: 220, x2: 500, cx: 360, topY: 185, bottomY: 395, plaque: 'APILA' },
+      { id: 'pilttuu-2', index: 2, name: 'Keskipilttuu', x1: 500, x2: 780, cx: 640, topY: 185, bottomY: 395, plaque: null },
+      { id: 'pilttuu-3', index: 3, name: 'Päätypilttuu', x1: 780, x2: 1060, cx: 920, topY: 185, bottomY: 395, plaque: null }
+    ],
+    dividersX: [220, 500, 780, 1060],
+    props: {
+      toolRack: { x: 158, y: 270 },
+      oatChest: { x: 162, y: 485 },
+      harnessRack: { x: 1122, y: 265 },
+      waterStation: { x: 1116, y: 482 },
+      hayPile: { x: 1095, y: 602 }
+    }
+  };
+
   // --- Soft Mist Clouds ---
   K.mistClouds = [];
   for (let i = 0; i < 12; i++) {
@@ -288,6 +310,11 @@
   };
 
   K.snapCameraToGirl = function () {
+    if (K.state.room === 3) {
+      K.state.camera.x = 0;
+      K.state.camera.y = 0;
+      return;
+    }
     K.state.camera.x = K.clamp(K.girl.x - K.VIEW_W / 2, 0, K.WORLD_W - K.VIEW_W);
     K.state.camera.y = K.clamp(K.girl.y - K.VIEW_H / 2, 0, K.WORLD_H - K.VIEW_H);
   };

@@ -169,6 +169,24 @@
     ctx.fillStyle = `rgba(244, 236, 214, ${pulse})`;
     ctx.fillText('paina mitä tahansa nappia aloittaaksesi peli', VIEW_W / 2, VIEW_H - 34);
     ctx.restore();
+
+    // Testing shortcut button: start directly on the farm
+    const btn = (K.titleFarmBtn = { x: 716, y: 492, w: 226, h: 34 });
+    ctx.save();
+    ctx.fillStyle = 'rgba(16, 25, 24, 0.88)';
+    ctx.strokeStyle = 'rgba(230, 184, 92, 0.78)';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.roundRect(btn.x, btn.y, btn.w, btn.h, 17);
+    ctx.fill();
+    ctx.stroke();
+    ctx.font = '700 13.5px Nunito, sans-serif';
+    ctx.fillStyle = '#f4ebd8';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('Testi: Aloita Kotitilalta (F)', btn.x + btn.w / 2, btn.y + btn.h / 2 + 0.5);
+    ctx.restore();
+
     ctx.restore();
   };
 })();

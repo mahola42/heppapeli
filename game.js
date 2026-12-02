@@ -41,6 +41,10 @@
   const btnKeepExploring = document.getElementById('btn-keep-exploring');
 
   // --- HUD & Dialogue Helpers ---
+  function getCharScale() {
+    return state.room === 3 ? K.stable.charScale : 1;
+  }
+
   function updateRideUI() {
     if (state.isRiding) {
       rideBtn.classList.add('active');
@@ -80,9 +84,12 @@
       } else {
         objectiveTextEl.textContent = 'Portti on auki! Jatka polkua itään kohti Kotitilaa.';
       }
-    } else {
+    } else if (state.room === 2) {
       roomTitleEl.textContent = 'Kotitila';
-      objectiveTextEl.textContent = 'Olet melkein perillä! Mene punamultatalon kuistille.';
+      objectiveTextEl.textContent = 'Olet melkein perillä! Mene punamultatalon kuistille tai käy katsomassa tallia.';
+    } else if (state.room === 3) {
+      roomTitleEl.textContent = 'Kotitalli';
+      objectiveTextEl.textContent = 'Vanha 1700-luvun hirsitalli ja kolme pilttuuta. Voit palata pihalle etuovesta.';
     }
     updateRideUI();
   }
@@ -128,6 +135,30 @@
       'Usvainen suo',
       'Ilta hämärtyy, ja kotimatka kulkee suon yli. Kuuluuko polun varrelta vaimeaa vikinää? Käydään katsomassa, Apila!'
     );
+  }
+
+  function startGameInFarm() {
+    if (state.started) return;
+    sound.unlock();
+    sound.playPop(true);
+    state.started = true;
+    state.room = 2;
+    state.fawnHealed = true;
+    state.swampPathOpen = true;
+    state.gateOpen = true;
+    girl.x = 660;
+    girl.y = 420;
+    girl.facing = 1;
+    girl.target = null;
+    girl.breadcrumbs = [];
+    horse.x = 585;
+    horse.y = 426;
+    horse.facing = 1;
+    horse.moving = false;
+    K.snapCameraToGirl();
+    hudTopEl.classList.remove('hidden');
+    controlsBarEl.classList.remove('hidden');
+    updateHUD();
   }
 
   function resetGame(showIntro = true) {
@@ -211,20 +242,29 @@
   // --- Riding Toggle ---
   function toggleRide() {
     if (!state.started || victoryOverlay.classList.contains('open') || state.menuOpen || state.transition.active) return;
+    const s = getCharScale();
     if (state.isRiding) {
       state.isRiding = false;
       state.pendingMount = false;
       horse.x = girl.x;
       horse.y = girl.y;
       horse.facing = girl.facing;
-      girl.x = clamp(horse.x, 70, K.WORLD_W - 70);
-      girl.y = clamp(horse.y + 34, 150, K.WORLD_H - 70);
+      if (state.room === 3) {
+        const b = K.stable.bounds;
+        const belowY = clamp(horse.y + 34 * s, b.top, b.bottom);
+        const aboveY = clamp(horse.y - 34 * s, b.top, b.bottom);
+        girl.x = clamp(horse.x, b.left, b.right);
+        girl.y = !isBlocked(girl.x, belowY) ? belowY : aboveY;
+      } else {
+        girl.x = clamp(horse.x, 70, K.WORLD_W - 70);
+        girl.y = clamp(horse.y + 34, 150, K.WORLD_H - 70);
+      }
       girl.breadcrumbs = [];
       sound.playPop(false);
       updateRideUI();
     } else {
       const d = dist(girl.x, girl.y, horse.x, horse.y);
-      if (d <= 85) {
+      if (d <= 85 * s) {
         state.isRiding = true;
         state.pendingMount = false;
         girl.x = horse.x;
@@ -232,7 +272,7 @@
         girl.target = null;
         girl.breadcrumbs = [];
         sound.playHorseHappy();
-        spawnParticles(horse.x, horse.y - 36, '#f29cb0', 5, 'heart');
+        spawnParticles(horse.x, horse.y - 36 * s, '#f29cb0', 5, 'heart');
         updateRideUI();
       } else {
         state.pendingMount = true;
@@ -282,14 +322,16 @@
       }
     } else if (state.room === 2) {
       list.push({ id: 'farmhouse', x: K.farmhouse.x, y: K.farmhouse.y + 92, r: 105, label: 'Kotitalo' });
-      list.push({ id: 'barn', x: K.barn.x, y: K.barn.y + 82, r: 96, label: 'Talli' });
+      list.push({ id: 'barn', x: K.barn.x, y: K.barn.y + 82, r: 96, label: 'Mene talliin' });
+    } else if (state.room === 3) {
+      list.push({ id: 'stableExit', x: K.stable.exitDoor.x, y: K.stable.exitDoor.y - 12, r: 105, label: 'Ulos pihalle' });
     }
 
     list.push({
       id: 'horse',
       x: state.isRiding ? girl.x : horse.x,
       y: state.isRiding ? girl.y : horse.y,
-      r: 76,
+      r: Math.round(76 * getCharScale()),
       label: state.hasApple && !state.fedHorse ? 'Anna omena Apilalle' : 'Silitä Apilaa',
       priority: state.isRiding ? 1 : 0
     });
@@ -315,17 +357,18 @@
 
   function handleInteract(id) {
     if (id === 'horse') {
+      const s = getCharScale();
       if (state.hasApple && !state.fedHorse) {
         state.fedHorse = true;
         horse.hopTimer = 0.5;
         sound.playHorseHappy();
-        spawnParticles(horse.x, horse.y - 42, '#f47b8c', 10, 'heart');
+        spawnParticles(horse.x, horse.y - 42 * s, '#f47b8c', 10, 'heart');
         updateHUD();
         showDialogue('Apila', 'Rousk, rousk! Apila nauttii makeasta punaisesta omenasta ja puskee sinua lempeästi olkapäähän.');
       } else {
         horse.hopTimer = 0.35;
         sound.playHorseHappy();
-        spawnParticles(horse.x, horse.y - 42, '#f497a9', 6, 'heart');
+        spawnParticles(horse.x, horse.y - 42 * s, '#f497a9', 6, 'heart');
         showDialogue(
           'Apila',
           state.isRiding
@@ -476,12 +519,33 @@
       return;
     }
     if (id === 'barn') {
-      showDialogue('Kotitalli', 'Lämmin heinän tuoksu leijailee tallista. Apilan oma karsina odottaa jo valmiina — käydään vielä ilmoittamassa kotitalolla!');
+      sound.playPop(true);
+      startTransition(3, K.stable.spawnX, K.stable.spawnY);
+      return;
+    }
+    if (id === 'stableExit') {
+      sound.playPop(false);
+      startTransition(2, K.barn.x, K.barn.y + 94);
     }
   }
 
   // --- Collision & Bounds ---
   function isBlocked(x, y) {
+    if (state.room === 3) {
+      const b = K.stable.bounds;
+      const door = K.stable.exitDoor;
+      const inDoorway = Math.abs(x - door.x) < door.halfW - 14;
+      if (y < b.top) return true;
+      if (y > b.bottom && (!inDoorway || y > 676)) return true;
+      if (x < b.left || x > b.right) return true;
+      if (y < 408) {
+        if (x < 246 || x > 1034) return true;
+        if (Math.abs(x - 500) < 26 || Math.abs(x - 780) < 26) return true;
+      }
+      if (x > 1005 && y > 558) return true;
+      return false;
+    }
+
     if (y < 140 || y > K.WORLD_H - 65) return true;
     if (x < 45 || x > K.WORLD_W - 45) return true;
 
@@ -552,6 +616,11 @@
           if (state.isRiding) {
             horse.x = girl.x;
             horse.y = girl.y;
+          } else if (state.room === 3) {
+            const b = K.stable.bounds;
+            horse.x = clamp(girl.x - (girl.facing * 96), b.left + 28, b.right - 28);
+            horse.y = clamp(girl.y + 6, b.top, b.bottom);
+            horse.facing = girl.facing;
           } else {
             horse.x = clamp(girl.x - (girl.facing * 58), 65, K.WORLD_W - 65);
             horse.y = girl.y + 6;
@@ -634,7 +703,9 @@
       }
     }
 
-    if (state.pendingMount && !state.isRiding && dist(girl.x, girl.y, horse.x, horse.y) <= 82) {
+    const charScale = getCharScale();
+
+    if (state.pendingMount && !state.isRiding && dist(girl.x, girl.y, horse.x, horse.y) <= 82 * charScale) {
       toggleRide();
     }
 
@@ -662,8 +733,10 @@
       if (moved) horse.walkTime += dt * 9;
     } else {
       const dGirl = dist(horse.x, horse.y, girl.x, girl.y);
-      if (!horse.moving && dGirl > 66) horse.moving = true;
-      if (horse.moving && dGirl < 52) horse.moving = false;
+      const followStart = 66 * charScale;
+      const followStop = 52 * charScale;
+      if (!horse.moving && dGirl > followStart) horse.moving = true;
+      if (horse.moving && dGirl < followStop) horse.moving = false;
 
       if (horse.moving) {
         while (girl.breadcrumbs.length > 1 && dist(horse.x, horse.y, girl.breadcrumbs[0].x, girl.breadcrumbs[0].y) < 22) {
@@ -674,7 +747,7 @@
         const dy = tgt.y - horse.y;
         const d = Math.hypot(dx, dy);
         if (d > 2) {
-          const hSpeed = Math.min(185, 130 + (dGirl - 52) * 1.1);
+          const hSpeed = Math.min(185, 130 + (dGirl - followStop) * 1.1);
           horse.vx = (dx / d) * hSpeed;
           horse.vy = (dy / d) * hSpeed;
           horse.x += horse.vx * dt;
@@ -832,12 +905,19 @@
       startTransition(2, 115, 475);
     } else if (state.room === 2 && girl.x < 58) {
       startTransition(1, K.WORLD_W - 125, 455);
+    } else if (state.room === 3 && girl.y > 654 && Math.abs(girl.x - K.stable.exitDoor.x) < K.stable.exitDoor.halfW - 10) {
+      startTransition(2, K.barn.x, K.barn.y + 94);
     }
 
-    const targetCamX = clamp(girl.x - K.VIEW_W / 2, 0, K.WORLD_W - K.VIEW_W);
-    const targetCamY = clamp(girl.y - K.VIEW_H / 2, 0, K.WORLD_H - K.VIEW_H);
-    state.camera.x += (targetCamX - state.camera.x) * Math.min(1, dt * 6.5);
-    state.camera.y += (targetCamY - state.camera.y) * Math.min(1, dt * 6.5);
+    if (state.room === 3) {
+      state.camera.x = 0;
+      state.camera.y = 0;
+    } else {
+      const targetCamX = clamp(girl.x - K.VIEW_W / 2, 0, K.WORLD_W - K.VIEW_W);
+      const targetCamY = clamp(girl.y - K.VIEW_H / 2, 0, K.WORLD_H - K.VIEW_H);
+      state.camera.x += (targetCamX - state.camera.x) * Math.min(1, dt * 6.5);
+      state.camera.y += (targetCamY - state.camera.y) * Math.min(1, dt * 6.5);
+    }
 
     for (let i = state.particles.length - 1; i >= 0; i--) {
       const p = state.particles[i];
@@ -862,7 +942,8 @@
 
     if (state.room === 0) art.drawSwampGround(ctx);
     else if (state.room === 1) art.drawWoodsGround(ctx);
-    else art.drawFarmGround(ctx);
+    else if (state.room === 2) art.drawFarmGround(ctx);
+    else art.drawStableInterior(ctx);
 
     const drawList = [];
 
@@ -883,16 +964,25 @@
       K.waystones.forEach((w) => drawList.push({ y: w.y, fn: () => art.drawWaystone(ctx, w) }));
       drawList.push({ y: K.fox.y, fn: () => art.drawFox(ctx) });
       drawList.push({ y: K.woodsGate.y, fn: () => art.drawWoodsGateFence(ctx) });
-    } else {
+    } else if (state.room === 2) {
       K.farmTrees.forEach((t) => drawList.push({ y: t.y, fn: () => art.drawTree(ctx, t) }));
       K.farmRocks.forEach((r) => drawList.push({ y: r.y, fn: () => art.drawRock(ctx, r) }));
       drawList.push({ y: K.barn.y + 40, fn: () => art.drawBarn(ctx) });
       drawList.push({ y: K.farmhouse.y + 52, fn: () => art.drawFarmhouse(ctx) });
+    } else if (state.room === 3) {
+      K.stable.dividersX.forEach((dx, idx) => {
+        const hasLantern = idx === 0 || idx === K.stable.dividersX.length - 1;
+        drawList.push({ y: 395, fn: () => art.drawStableDivider(ctx, dx, hasLantern) });
+      });
+      drawList.push({ y: K.stable.props.oatChest.y + 16, fn: () => art.drawStableOatChest(ctx) });
+      drawList.push({ y: K.stable.props.waterStation.y + 14, fn: () => art.drawStableWaterStation(ctx) });
+      drawList.push({ y: K.stable.props.hayPile.y + 12, fn: () => art.drawStableHayPile(ctx) });
     }
 
-    drawList.push({ y: horse.y, fn: () => art.drawHorse(ctx) });
+    const charScale = getCharScale();
+    drawList.push({ y: horse.y, fn: () => art.drawHorse(ctx, charScale) });
     if (!state.isRiding) {
-      drawList.push({ y: girl.y, fn: () => art.drawGirl(ctx, girl.x, girl.y, girl.facing, girl.walkTime, false) });
+      drawList.push({ y: girl.y, fn: () => art.drawGirl(ctx, girl.x, girl.y, girl.facing, girl.walkTime, false, charScale) });
     }
 
     drawList.sort((a, b) => a.y - b.y);
@@ -925,9 +1015,13 @@
 
     if (state.room === 0 || state.room === 1) {
       art.drawSoftMist(ctx);
+    } else if (state.room === 3) {
+      art.drawStableLighting(ctx);
     }
 
-    ctx.fillStyle = state.room === 2 ? 'rgba(255, 232, 168, 0.38)' : 'rgba(195, 228, 220, 0.28)';
+    ctx.fillStyle = state.room === 3
+      ? 'rgba(255, 224, 152, 0.32)'
+      : (state.room === 2 ? 'rgba(255, 232, 168, 0.38)' : 'rgba(195, 228, 220, 0.28)');
     for (const m of state.motes) {
       ctx.beginPath();
       ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
@@ -936,14 +1030,17 @@
 
     if (!state.dialogueOpen && !state.menuOpen && !victoryOverlay.classList.contains('open') && !state.transition.active) {
       const nearest = getNearestInteractable();
-      if (nearest) art.drawPromptBubble(ctx, nearest.x, nearest.y, nearest.label);
+      if (nearest) {
+        const yOff = state.room === 3 ? (nearest.id === 'horse' ? 118 : 54) : 78;
+        art.drawPromptBubble(ctx, nearest.x, nearest.y, nearest.label, yOff);
+      }
     }
 
     ctx.restore();
 
     const vig = ctx.createRadialGradient(K.VIEW_W / 2, K.VIEW_H / 2, K.VIEW_W * 0.28, K.VIEW_W / 2, K.VIEW_H / 2, K.VIEW_W * 0.65);
     vig.addColorStop(0, 'rgba(0, 0, 0, 0)');
-    vig.addColorStop(1, state.room === 2 ? 'rgba(10, 16, 14, 0.34)' : 'rgba(8, 14, 16, 0.52)');
+    vig.addColorStop(1, state.room === 3 ? 'rgba(16, 10, 6, 0.44)' : (state.room === 2 ? 'rgba(10, 16, 14, 0.34)' : 'rgba(8, 14, 16, 0.52)'));
     ctx.fillStyle = vig;
     ctx.fillRect(0, 0, K.VIEW_W, K.VIEW_H);
 
@@ -956,7 +1053,8 @@
   // --- Input Listeners ---
   window.addEventListener('keydown', (e) => {
     if (!state.started) {
-      startGameFromTitle();
+      if (e.key.toLowerCase() === 'f') startGameInFarm();
+      else startGameFromTitle();
       return;
     }
     const k = e.key.toLowerCase();
@@ -986,7 +1084,15 @@
   canvas.addEventListener('pointerdown', (e) => {
     sound.unlock();
     if (!state.started) {
-      startGameFromTitle();
+      const rect = canvas.getBoundingClientRect();
+      const tx = ((e.clientX - rect.left) / rect.width) * 960;
+      const ty = ((e.clientY - rect.top) / rect.height) * 540;
+      const b = K.titleFarmBtn;
+      if (b && tx >= b.x && tx <= b.x + b.w && ty >= b.y && ty <= b.y + b.h) {
+        startGameInFarm();
+      } else {
+        startGameFromTitle();
+      }
       return;
     }
     if (victoryOverlay.classList.contains('open') || state.menuOpen || state.transition.active) return;
@@ -998,8 +1104,9 @@
     if (state.dialogueOpen) closeDialogue();
 
     let clickedItem = null;
+    const clickHitR = 46 * getCharScale();
     for (const item of getInteractables()) {
-      if (dist(wx, wy, item.x, item.y - 16) <= 46) {
+      if (dist(wx, wy, item.x, item.y - 16 * getCharScale()) <= clickHitR) {
         clickedItem = item;
         break;
       }
@@ -1015,7 +1122,14 @@
     } else {
       state.pendingInteractId = null;
       state.pendingMount = false;
-      girl.target = { x: clamp(wx, 50, K.WORLD_W - 50), y: clamp(wy, 145, K.WORLD_H - 70) };
+      if (state.room === 3) {
+        const b = K.stable.bounds;
+        const door = K.stable.exitDoor;
+        const maxY = Math.abs(wx - door.x) < door.halfW - 14 ? 664 : b.bottom;
+        girl.target = { x: clamp(wx, b.left, b.right), y: clamp(wy, b.top, maxY) };
+      } else {
+        girl.target = { x: clamp(wx, 50, K.WORLD_W - 50), y: clamp(wy, 145, K.WORLD_H - 70) };
+      }
     }
   });
 
