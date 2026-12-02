@@ -3,10 +3,12 @@
   const K = (window.Kotipolku = window.Kotipolku || {});
 
   K.renderStartScreen = function (ctx) {
-    const VIEW_W = K.VIEW_W;
-    const VIEW_H = K.VIEW_H;
+    const VIEW_W = 960;
+    const VIEW_H = 540;
 
-    ctx.clearRect(0, 0, VIEW_W, VIEW_H);
+    ctx.clearRect(0, 0, K.VIEW_W, K.VIEW_H);
+    ctx.save();
+    ctx.scale(K.VIEW_W / VIEW_W, K.VIEW_H / VIEW_H);
 
     // Banded 90's midnight twilight sky
     const bands = [
@@ -166,6 +168,7 @@
     ctx.font = '800 18px Nunito, sans-serif';
     ctx.fillStyle = `rgba(244, 236, 214, ${pulse})`;
     ctx.fillText('paina mitä tahansa nappia aloittaaksesi peli', VIEW_W / 2, VIEW_H - 34);
+    ctx.restore();
     ctx.restore();
   };
 })();
